@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dictation app prototype</title>
+<meta name="claude:search" content="A clickable prototype of a desktop dictation app in black, gray and blue. Browse and copy past transcripts, write and dictate notes, try a live meeting transcript, and look through regrouped settings. Sample content, simulated dictation. A UI mockup or wireframe for a voice-to-text app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Change these first: they restyle the whole prototype. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --side:#101012; --panel:#151517; --raised:#1d1d20; --hover:#242428;
+  --line:#29292d; --line2:#3b3b41;
+  --ink:#f3f3f5; --ink2:#b0b0b8; --ink3:#8b8b94;
+  --blue:#4c8dff; --blue-ink:#8db6ff; --blue-soft:#14233f; --on-blue:#06122a;
+  --bad:#ff8a80; --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Geist,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;border-radius:8px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0}
+p{margin:0}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--ink3)} .small{font-size:13px} .sp{flex:1}
+.row{display:flex;align-items:center;gap:10px}
+.num{font-variant-numeric:tabular-nums}
+
+#app{display:grid;grid-template-columns:212px minmax(0,1fr);height:100%}
+#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:2px}
+#brand{display:flex;align-items:center;gap:10px;padding:6px 10px;margin-bottom:14px;font-size:17px;font-weight:600;letter-spacing:-.01em;text-align:left}
+#brand:hover{background:var(--raised)}
+#brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mark{display:flex;align-items:center;gap:2.5px;height:20px;flex:none}
+.mark b{width:3px;border-radius:2px;background:var(--blue)}
+.nav{display:flex;align-items:center;gap:11px;padding:0 10px;height:40px;color:var(--ink2);text-align:left}
+.nav:hover{background:var(--raised);color:var(--ink)}
+.nav[aria-current=page]{background:var(--raised);color:var(--ink);font-weight:500}
+.nav[aria-current=page] svg{color:var(--blue)}
+.nav em{margin-left:auto;font-style:normal;font-weight:400;font-size:12px;color:var(--ink3)}
+#proto{padding:10px;font-size:13px;line-height:1.45;color:var(--ink3);border-top:1px solid var(--line);margin-top:8px}
+
+main{overflow:auto;height:100%}
+.page{max-width:920px;margin:0 auto;padding:30px 32px 130px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line2);background:var(--panel);font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.pri:hover{background:#6aa0ff}
+.ib{display:inline-grid;place-items:center;width:36px;height:36px;color:var(--ink3)}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib.on{color:var(--blue)}
+.field{height:40px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);padding:0 12px;width:100%}
+.field::placeholder,textarea::placeholder{color:var(--ink3)}
+.search{position:relative;flex:1 1 180px}
+.search svg{position:absolute;left:11px;top:11px;color:var(--ink3)}
+.search input{padding-left:38px}
+
+/* Home */
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 24px;color:var(--ink3);font-size:14px}
+.status button{padding:0;border-radius:4px;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.status button:hover{color:var(--ink)}
+kbd{font:500 13px/1 Geist,"Segoe UI",sans-serif;border:1px solid var(--line2);background:var(--raised);border-radius:5px;padding:3px 7px;color:var(--ink)}
+.latest{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px 16px}
+.latest .txt{font-size:19px;line-height:1.5;margin:10px 0 18px;max-height:230px;overflow:auto;overflow-wrap:anywhere;text-wrap:pretty}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 6px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:8px;padding:3px;gap:2px;background:var(--panel)}
+.seg button{height:32px;padding:0 12px;border-radius:6px;color:var(--ink2);font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--hover);color:var(--ink)}
+.day{font-size:13px;color:var(--ink3);padding:18px 0 6px;border-bottom:1px solid var(--line)}
+.item{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.item time{color:var(--ink3);font-size:13px;padding-top:2px}
+.item .t{text-align:left;padding:0;border-radius:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;width:100%}
+.item .t.open{display:block}
+.item .meta{font-size:13px;color:var(--ink3);margin-top:3px}
+.item .ico{display:flex;margin:-6px 0;align-items:center;position:relative}
+.item .more{display:flex;position:absolute;right:100%;top:0;padding-left:28px;background:linear-gradient(90deg,#0a0a0b00,var(--bg) 26px);opacity:0;pointer-events:none;transition:opacity .12s}
+.item:hover .more,.item:focus-within .more{opacity:1;pointer-events:auto}
+.fail{color:var(--bad)}
+.empty{padding:44px 0;text-align:center;color:var(--ink3)}
+
+/* Notes and meetings */
+.split{display:grid;grid-template-columns:270px minmax(0,1fr);height:100%}
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.list header{padding:24px 16px 12px;display:grid;gap:14px}
+.list .scroll{overflow:auto;padding:0 8px 24px}
+.li{display:block;width:100%;text-align:left;padding:10px;margin-bottom:2px}
+.li:hover{background:var(--panel)} .li[aria-current=true]{background:var(--raised)}
+.li b,.li span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li b{font-weight:500} .li span{font-size:13px;color:var(--ink3)}
+.ed{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.bar>.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:4px;padding:12px 20px;border-bottom:1px solid var(--line);min-height:61px}
+#title{font-size:26px;font-weight:600;letter-spacing:-.02em;background:none;border:0;outline:0;padding:26px 32px 6px;width:100%}
+#body{flex:1;background:none;border:0;outline:0;resize:none;padding:6px 32px 110px;font-size:16px;line-height:1.7;width:100%}
+.back{display:none}
+.mt{flex:1;overflow:auto;padding:24px 32px 120px}
+.ln{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:7px 0;max-width:74ch}
+.ln time{color:var(--ink3);font-size:13px;padding-top:2px}
+.ln.flag p{background:var(--blue-soft);border-radius:6px;padding:2px 10px;margin-left:-10px}
+.live{color:var(--blue-ink);display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue)}
+
+/* Settings */
+.set{display:grid;grid-template-columns:176px minmax(0,1fr);gap:36px;margin-top:24px;align-items:start}
+.cats{display:grid;gap:2px;position:sticky;top:20px}
+.cats button{height:38px;padding:0 12px;text-align:left;color:var(--ink2);white-space:nowrap}
+.cats button:hover{color:var(--ink);background:var(--panel)}
+.cats button[aria-current=true]{background:var(--raised);color:var(--ink);font-weight:500}
+.grp{margin-bottom:30px}.grp h2{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:20px;padding:12px 0;border-bottom:1px solid var(--line);min-height:60px}
+.opt>div{flex:1}.opt small{display:block;font-size:13px;color:var(--ink3);line-height:1.45}
+.opt select,.opt input[type=text]{width:220px;flex:none}
+.opt input[type=range]{width:220px;accent-color:var(--blue)}
+.tog{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;margin:0;cursor:pointer;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog:checked{background:var(--blue)}.tog:checked::after{transform:translateX(18px)}
+
+/* Recording pop-up */
+#pop{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:#000;border:1px solid var(--line2);border-radius:18px;padding:12px 12px 12px 18px;box-shadow:0 18px 50px #000c;z-index:5}
+#pop[hidden]{display:none}
+#live{max-height:74px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:15px;margin:0 6px 8px 0}
+#wave{display:flex;align-items:center;gap:3px;height:28px;flex:1}
+#wave b{flex:0 1 3px;height:100%;border-radius:2px;background:var(--blue);transform:scaleY(.14);transition:transform .11s}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#0a0a0b;border-radius:10px;padding:10px 16px;font-weight:500;display:flex;gap:16px;z-index:6;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}#toast button{padding:0;font-weight:600;text-decoration:underline;color:#0a0a0b}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:#000a}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+
+@media(max-width:760px){
+  #app{grid-template-columns:60px minmax(0,1fr)}
+  #side{padding:14px 8px;align-items:center}
+  #brand span,.nav span,.nav em,#proto{display:none}
+  #brand,.nav{padding:0;width:44px;height:44px;justify-content:center}
+  .page{padding:24px 20px 130px}
+  .split{grid-template-columns:220px minmax(0,1fr)}
+  .set{grid-template-columns:minmax(0,1fr);gap:20px}
+  .cats{display:flex;overflow-x:auto;position:static}.cats button{flex:none}
+  #title,#body,.mt{padding-left:20px;padding-right:20px}
+}
+@media(max-width:600px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .split.show .list,.split:not(.show) .ed{display:none}
+  .back{display:inline-grid}
+  .item{grid-template-columns:minmax(0,1fr) auto}.item time{grid-column:1/-1;padding:0;margin-bottom:-10px}
+  .item .more{display:none}.item:focus-within .more{display:flex}
+  .opt{flex-wrap:wrap;gap:10px}.opt:not(:has(.tog))>div{flex-basis:100%}
+  .opt select,.opt input[type=text],.opt input[type=range]{width:100%}
+  .bar .btn span{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="side" aria-label="Main">
+    <button id="brand" data-a="rename" title="Try a different name"><i class="mark" aria-hidden="true"><b style="height:35%"></b><b style="height:75%"></b><b style="height:100%"></b><b style="height:55%"></b><b style="height:25%"></b></i><span></span></button>
+    <div id="navs" style="display:contents"></div>
+    <div class="sp"></div>
+    <div id="navs2" style="display:contents"></div>
+    <div id="proto">Prototype with sample content. The Dictate buttons are simulated.</div>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<div id="pop" role="status" hidden>
+  <div id="live"><div id="livetxt" class="muted">Listening</div></div>
+  <div class="row">
+    <div id="wave" aria-hidden="true"></div>
+    <span id="clock" class="num muted">0:00</span>
+    <button class="btn" data-a="cancel">Cancel</button>
+    <button class="btn pri" data-a="finish">Done</button>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgh">
+  <h2 id="dlgh" style="font-size:20px">Try a name</h2>
+  <p class="muted" style="margin:6px 0 14px">It changes everywhere in the prototype.</p>
+  <input id="nm" class="field" maxlength="22" aria-label="App name">
+  <div class="names" id="sugs"></div>
+  <div class="row"><div class="sp"></div><button class="btn" data-a="closedlg">Cancel</button><button class="btn pri" data-a="savename">Use this name</button></div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s), main=$('#main');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'M3 11l9-7 9 7v9H3zM9 20v-6h6v6',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',meet:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0',copy:'M9 9h11v11H9zM5 15H4V4h11v1',search:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l4 4',play:'M7 5l12 7-12 7z',pause:'M8 5v14M16 5v14',redo:'M20 11a8 8 0 10-2 6M20 5v6h-6',pin:'M6 3h12v18l-6-5-6 5z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',plus:'M12 5v14M5 12h14',mic:'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3M5 11a7 7 0 0014 0M12 18v3',back:'M15 5l-7 7 7 7',stop:'M6 6h12v12H6z',flag:'M5 21V4h13l-3 5 3 5H5'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const ib=(n,label,a,id,on)=>`<button class="ib${on?' on':''}" data-a="${a}" data-id="${id}" title="${label}" aria-label="${label}">${ic(n)}</button>`;
+
+/* ---------- sample data ---------- */
+const MIN=6e4, now=Date.now(), ago=(d,h,m)=>{const t=new Date();t.setDate(t.getDate()-d);t.setHours(h,m,0,0);return +t};
+const seed=()=>({
+  name:'Undertone', set:{}, sel:'n1', msel:'m1',
+  tx:[
+    {id:'t1',at:now-4*MIN,app:'Outlook',sec:19,text:"Hi Dana, thanks for sending the revised drawings over. The layout works for us, but could we move the entry about two feet to the left so it lines up with the walkway? If that doesn't affect the schedule, please go ahead and update the set."},
+    {id:'t2',at:now-11*MIN,app:'Chrome',sec:7,text:'Best way to mount acoustic panels on a brick wall without drilling'},
+    {id:'t3',at:now-26*MIN,app:'Slack',sec:14,text:'',fix:"Running about ten minutes late, start without me and I'll catch up on the budget section when I get there."},
+    {id:'t4',at:ago(1,16,42),app:'Word',sec:41,pin:1,text:'The goal of this phase is to agree on the look and the layout before anyone spends time on details. We will review three directions, pick one, and list what we would change. Anything that affects cost gets flagged the same day, not at the end.'},
+    {id:'t5',at:ago(1,14,8),app:'Slack',sec:9,text:'Can you send me the latest version of the site plan when you get a minute? No rush, end of day is fine.'},
+    {id:'t6',at:ago(1,9,15),app:'Outlook',sec:22,text:"Good morning Sam, following up on the quote from last week. We're ready to move forward with option two. Could you confirm the lead time and let me know what you need from us to get started?"},
+    {id:'t7',at:ago(3,11,30),app:'Notepad',sec:12,text:'Pick up two boxes of three inch screws, wood filler, and a new blade for the miter saw.'}],
+  notes:[
+    {id:'n1',at:now-38*MIN,title:'Studio refresh ideas',body:"Keep the long wall clear so there's room to pin up work in progress.\n\nLighting: one strong lamp over the desk, everything else softer.\n\nAsk about lead times on the shelving before ordering anything."},
+    {id:'n2',at:ago(1,17,20),title:'Questions for Friday',body:'Who signs off on the final layout?\nIs the budget fixed, or is there room for one upgrade?\nWhat does done look like?'},
+    {id:'n3',at:ago(4,8,50),title:'Reading list',body:'Two books to find:\nThe one about lettering that Sam mentioned\nAnything good on daylight in small rooms'}],
+  meets:[
+    {id:'m1',at:ago(1,10,0),title:'Project kickoff',sec:4320,lines:[[12,"Thanks for making the time, everyone. I'd like to leave today with a clear first step."],[95,'The main constraint is the schedule. We need drawings approved before the holiday break.'],[204,"Let's agree that Dana owns the drawings and Sam owns the pricing.",1],[611,'One open question is whether the entry moves. It changes the walkway but not the structure.'],[1480,'If the entry moves, we need the updated set by Wednesday to stay on track.',1],[4260,'Good. Same time next week, and send questions before then.']]},
+    {id:'m2',at:ago(6,13,30),title:'Supplier call',sec:1860,lines:[[8,'I wanted to walk through option one and option two side by side.'],[340,'Option two has a longer lead time, but the finish holds up better.'],[1702,"We'll send a written quote by the end of the week."]]}]
+});
+const KEY='dictation-proto-1'; let S=seed();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.tx&&j.notes)S={...S,...j}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const SAY=["Okay, here's a quick thought before I lose it. The first screen should show me what I just said, with one button to copy it.","Let's plan on reviewing this Thursday morning. I'll bring two options and we can choose the one that feels simpler.","Remind me to check the measurements again before we order, because the last set was off by half an inch."];
+const TALK=["Alright, let's get started. I'll keep this running so nobody has to take notes.","First item is the layout. We have two versions and they mostly differ in the entry.","I prefer the second one because it keeps the long wall open.","Agreed. The only concern is cost, so let's get a number before we commit.","I can have that by Tuesday, as long as the measurements are final.","Then the action item is to confirm measurements today.","Next is the schedule. Nothing has moved since last week."];
+let say=0, q='', filt='all', cat='Dictation', sq='', nq='', open={}, view='home';
+
+/* ---------- helpers ---------- */
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayOf=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);return d===0?'Today':d===1?'Yesterday':a.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})};
+const clk=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const words=s=>(s.trim().match(/\S+/g)||[]).length, plural=(n,w)=>`${n.toLocaleString()} ${w}${n===1?'':'s'}`;
+let tt; const toast=(m,undo)=>{const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${undo?'<button>Undo</button>':''}`;if(undo)e.querySelector('button').onclick=()=>{undo();save();draw();e.hidden=true};e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?6000:1800)};
+const copy=async t=>{let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}toast(ok?'Copied':"Couldn't copy. Select the text and press Ctrl+C.")};
+const remove=(k,id,label)=>{const i=S[k].findIndex(x=>x.id===id);if(i<0)return;const [x]=S[k].splice(i,1);save();draw();toast(label,()=>S[k].splice(i,0,x))};
+const toNote=(title,body)=>{const n={id:uid(),at:Date.now(),title,body};S.notes.unshift(n);S.sel=n.id;save();toast('Saved to Notes')};
+
+/* ---------- home ---------- */
+const home=()=>{
+  const last=S.tx[0], today=S.tx.filter(x=>dayOf(x.at)==='Today'&&x.text);
+  main.innerHTML=`<div class="page">
+  <div class="row"><h1>Home</h1><div class="sp"></div><button class="btn pri" data-a="dictate">${ic('mic')}Dictate</button></div>
+  <div class="status"><span>Hold <kbd>Ctrl</kbd> <kbd>Space</kbd> in any app</span><span>Microphone: <button data-a="goto" data-id="Audio">Razer Seiren Mini</button></span><span>Model: <button data-a="goto" data-id="Speech model">Parakeet Unified English</button></span></div>
+  ${last?`<section class="latest" aria-label="Latest transcript"><div class="row small muted"><span>Latest, ${hm(last.at)} in ${esc(last.app)}</span><div class="sp"></div><span>${plural(today.reduce((a,x)=>a+words(x.text),0),'word')} today</span></div>
+   ${last.text?`<p class="txt">${esc(last.text)}</p><div class="acts"><button class="btn pri" data-a="copy" data-id="${last.id}">${ic('copy')}Copy</button><button class="btn" data-a="tonote" data-id="${last.id}">${ic('note')}Save to Notes</button><button class="btn" data-a="play" data-id="${last.id}">${ic('play')}Play recording</button><button class="btn" data-a="retry" data-id="${last.id}">${ic('redo')}Transcribe again</button></div>`
+   :`<p class="txt fail">No text came through. The recording is saved.</p><div class="acts"><button class="btn pri" data-a="retry" data-id="${last.id}">${ic('redo')}Transcribe again</button></div>`}</section>`:''}
+  <div class="tools"><label class="search">${ic('search')}<input id="q" class="field" placeholder="Search transcripts" aria-label="Search transcripts" value="${esc(q)}"></label>
+  <div class="seg" role="group" aria-label="Filter">${[['all','All'],['pin','Pinned'],['fail','Needs a retry']].map(([k,l])=>`<button data-a="filt" data-id="${k}" aria-pressed="${filt===k}">${l}</button>`).join('')}</div></div>
+  <div id="hist"></div></div>`; hist();
+};
+const hist=()=>{
+  const f=S.tx.filter((x,i)=>(i||q||filt!=='all')&&(filt==='all'||(filt==='pin'?x.pin:!x.text))&&(x.text+' '+x.app).toLowerCase().includes(q.toLowerCase()));let d='';
+  $('#hist').innerHTML=f.map(x=>{const g=dayOf(x.at),h=g!==d?`<div class="day">${g}</div>`:'';d=g;
+   return h+`<div class="item"><time class="num">${hm(x.at)}</time><div>${x.text?`<button class="t${open[x.id]?' open':''}" data-a="expand" data-id="${x.id}" aria-expanded="${!!open[x.id]}">${esc(x.text)}</button>`:'<span class="fail">No text came through. The recording is saved.</span>'}<div class="meta">${esc(x.app)}, ${plural(x.sec,'second')}</div></div>
+   <div class="ico"><span class="more">${ib('play','Play recording','play',x.id)}${x.text?ib('note','Save to Notes','tonote',x.id):''}${x.text?ib('redo','Transcribe again','retry',x.id):''}${ib('trash','Delete','deltx',x.id)}</span>${ib('pin',x.pin?'Unpin':'Pin','pin',x.id,x.pin)}${x.text?ib('copy','Copy','copy',x.id):`<button class="btn" data-a="retry" data-id="${x.id}">${ic('redo')}Retry</button>`}</div></div>`}).join('')
+   ||`<div class="empty">${q?`Nothing matches "${esc(q)}".`:filt==='pin'?'Pin a transcript to keep it here.':filt==='fail'?'Everything came through.':'Your transcripts will appear here.'}</div>`;
+};
+
+/* ---------- notes ---------- */
+const noteList=()=>{const f=S.notes.filter(n=>(n.title+n.body).toLowerCase().includes(nq.toLowerCase()));$('#nl').innerHTML=f.map(n=>`<button class="li" data-a="note" data-id="${n.id}" aria-current="${n.id===S.sel}"><b>${esc(n.title||'Untitled note')}</b><span>${dayOf(n.at)}${n.body?', '+esc(n.body.slice(0,60)):''}</span></button>`).join('')||`<div class="empty">${nq?'No notes match.':'No notes yet.'}</div>`};
+let showEd=false;
+const notes=()=>{
+  const n=S.notes.find(x=>x.id===S.sel)||S.notes[0]; if(n)S.sel=n.id;
+  main.innerHTML=`<div class="split${showEd?' show':''}"><div class="list"><header><div class="row"><h1>Notes</h1><div class="sp"></div>${ib('plus','New note','newnote','')}</div><label class="search">${ic('search')}<input id="nq" class="field" placeholder="Search notes" aria-label="Search notes" value="${esc(nq)}"></label></header><div class="scroll" id="nl"></div></div>
+  <div class="ed">${n?`<div class="bar"><button class="ib back" data-a="back" aria-label="Back to notes">${ic('back')}</button><span class="small muted num" id="nstat"></span><div class="sp"></div>${ib('trash','Delete note','delnote',n.id)}${ib('copy','Copy note','copynote',n.id)}<button class="btn pri" data-a="dictate">${ic('mic')}<span>Dictate</span></button></div><input id="title" value="${esc(n.title)}" placeholder="Untitled note" aria-label="Note title"><textarea id="body" placeholder="Type, or press Dictate and talk." aria-label="Note text">${esc(n.body)}</textarea>`:`<div class="empty" style="margin:auto"><p style="margin-bottom:14px">Write something down, or just say it.</p><button class="btn pri" data-a="newnote">${ic('plus')}New note</button></div>`}</div></div>`;
+  noteList(); if(n)nstat(n);
+};
+const nstat=n=>{const e=$('#nstat');if(e)e.textContent=`Saved, ${plural(words(n.body),'word')}`};
+const touch=()=>{const n=S.notes.find(x=>x.id===S.sel);if(!n)return;n.title=$('#title').value;n.body=$('#body').value;n.at=Date.now();save();noteList();nstat(n)};
+
+/* ---------- meetings ---------- */
+let M=null;
+const lineH=l=>`<div class="ln${l[2]?' flag':''}"><time class="num">${clk(l[0])}</time><p>${esc(l[1])}</p></div>`;
+const meetings=()=>{
+  const m=M||S.meets.find(x=>x.id===S.msel)||S.meets[0];
+  main.innerHTML=`<div class="split${showEd||M?' show':''}"><div class="list"><header><h1>Meetings</h1><button class="btn pri" data-a="startmeet" ${M?'disabled style="opacity:.45"':''}>${ic('mic')}Start a meeting</button></header><div class="scroll">${(M?[M]:[]).concat(S.meets).map(x=>`<button class="li" data-a="meet" data-id="${x.id}" aria-current="${x===m}"><b>${esc(x.title)}</b><span>${x===M?'Recording now':dayOf(x.at)+', '+clk(x.sec)}</span></button>`).join('')||'<div class="empty">No meetings yet.</div>'}</div></div>
+  <div class="ed">${m?`<div class="bar">${M?`<span class="live num" id="mclk">${clk(M.sec)}</span><div class="sp"></div><button class="btn" data-a="flag">${ic('flag')}<span>Mark this</span></button>&nbsp;<button class="btn" data-a="pausemeet">${ic(M.paused?'play':'pause')}<span>${M.paused?'Resume':'Pause'}</span></button>&nbsp;<button class="btn pri" data-a="endmeet">${ic('stop')}<span>End</span></button>`:`<button class="ib back" data-a="back" aria-label="Back to meetings">${ic('back')}</button><span class="small muted">${dayOf(m.at)}, ${clk(m.sec)}, ${plural(m.lines.filter(l=>l[2]).length,'marked moment')}</span><div class="sp"></div>${ib('trash','Delete meeting','delmeet',m.id)}${ib('note','Save to Notes','meetnote',m.id)}<button class="btn" data-a="copymeet" data-id="${m.id}">${ic('copy')}<span>Copy transcript</span></button>`}</div><div class="mt" id="mt"><h1 style="margin-bottom:18px">${esc(m.title)}</h1>${m.lines.map(lineH).join('')||'<p class="muted">Listening. Lines appear here as people talk.</p>'}</div>`:'<div class="empty" style="margin:auto">Start a meeting and the transcript fills in as people talk.</div>'}</div></div>`;
+};
+const startMeet=()=>{M={id:uid(),at:Date.now(),title:'Meeting, '+hm(Date.now()),sec:0,lines:[],paused:false,n:0};meetings();M.t=setInterval(()=>{if(!M||M.paused)return;M.sec++;const c=$('#mclk');if(c)c.textContent=clk(M.sec);if(M.sec%3===1){M.lines.push([M.sec,TALK[M.n++%TALK.length]]);if(view==='meetings'){meetings();const e=$('#mt');e.scrollTop=e.scrollHeight}}},1000)};
+const mtext=m=>m.title+'\n\n'+m.lines.map(l=>`[${clk(l[0])}] ${l[1]}`).join('\n');
+
+/* ---------- settings: today's options, regrouped (Mac- and Linux-only ones left out) ---------- */
+const T=(n,d,v)=>({n,d,v:!!v,k:'t'}), O=(n,d,...o)=>({n,d,o,v:o[0],k:'s'}), X=(n,d,v)=>({n,d,v,k:'x'}), R=(n,d,v)=>({n,d,v,k:'r'}), B=(n,d,b)=>({n,d,b,k:'b'});
+const SET={
+ 'Dictation':{'Shortcuts':[X('Dictate','Hold to talk, release to paste','Ctrl + Space'),O('Shortcut behavior','','Hold or tap','Hold only','Tap only'),X('Cancel','','Esc')],
+  'Putting text into apps':[O('Paste method','','Paste (Ctrl+V)','Type it out','Copy only'),O('After pasting','What happens to your clipboard','Restore what was there','Keep the transcript'),T('Press Enter after pasting','Sends the message right away in chat apps'),T('Add a space at the end','')],
+  'Recording pop-up':[O('Style','','Live text','Small','Off'),O('Position','','Bottom of screen','Top of screen')]},
+ 'Audio':{'Microphone':[O('Microphone','','Razer Seiren Mini','System default'),O('Input channel','','Automatic','Left','Right'),T('Keep microphone open between dictations','Starts faster, uses a little more power'),T('Mute other sound while recording','')],
+  'Sounds':[T('Play start and stop sounds','',1),O('Sound','','Marimba','Pop'),O('Play through','','System default'),R('Volume','',70)]},
+ 'Speech model':{'Model':[O('Speech model','Runs on this computer','Parakeet Unified English','Whisper Large v3 Turbo','Whisper Medium'),O('Run on','','Graphics card','Processor'),O('Unload when idle','Frees memory','After 5 minutes','Never','Right away'),B('Browse models','78 available','Browse')],
+  'Language':[X('Languages you speak','','English'),T('Only detect my languages',''),T('Translate to English','')],
+  'Accuracy':[X('Custom words','Names and terms to get right','Add words, separated by commas'),T('Remove filler words','Such as um and uh',1),T('Skip silence','',1),T('Split long recordings','Helps with recordings over a few minutes',1)]},
+ 'AI cleanup':{'Cleanup':[T('Clean up transcripts with AI','Sends text to the provider you choose'),X('Shortcut with cleanup','','Ctrl + Shift + Space'),O('Provider','','OpenAI','Anthropic','Groq','OpenRouter','On this computer'),X('Model','',''),B('API key','Stored on this computer','Add key'),X('Server address','For your own or a local server','http://localhost:11434/v1'),X('Instructions','','Fix punctuation and remove filler words')]},
+ 'History':{'Saved transcripts':[O('Keep transcripts','Today the app keeps only the last 5','Forever','Last 500','Last 5'),O('Delete audio recordings','Text stays after the audio is gone','After 2 weeks','After 3 months','Never'),B('Data folder','','Open folder')]},
+ 'App':{'Startup and window':[T('Open when I sign in',''),T('Start in the background',''),T('Show tray icon','',1),O('App language','','English','Español','Français','Deutsch')],
+  'About':[B('Version','0.10.3, custom build','Copy version'),{n:'Built on Handy',d:'Open source by CJ Pais, MIT License. This credit has to stay.',k:'i'},B('Prototype','Clears your changes on this page','Reset sample data')]},
+ 'Troubleshooting':{'Pasting':[T('Reliable paste','Waits for the other app to confirm'),R('Delay before pasting','',30),R('Delay after pasting','',30)],
+  'Recording':[T('Keep microphone always on','Starts instantly, but Windows shows the microphone in use'),R('Hold time before it counts as a hold','',30),O('Silence detector','','Silero','Earshot'),R('Extra recording time','Catches the end of a sentence',20),R('Word correction strength','',35),O('Shortcut engine','','Handy keys','System')],
+  'Logs':[O('Log detail','','Normal','Detailed'),B('Live log','','Open'),B('Test the keyboard shortcut','','Start test'),T('Show experimental features','')]}
+};
+const optH=(c,x)=>{const id=c+'/'+x.n,v=S.set[id]??x.v,a=`data-set="${esc(id)}" aria-label="${esc(x.n)}" id="s-${esc(id.replace(/\W/g,''))}"`;
+ const ctl=x.k==='t'?`<input type="checkbox" role="switch" class="tog" ${a} ${v?'checked':''}>`:x.k==='s'?`<select class="field" ${a}>${x.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`:x.k==='x'?`<input type="text" class="field" ${a} value="${esc(v)}">`:x.k==='r'?`<input type="range" ${a} value="${v}">`:x.k==='b'?`<button class="btn" data-a="setbtn" data-id="${esc(x.b)}">${esc(x.b)}</button>`:'';
+ return `<div class="opt"><div>${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</div>${ctl}</div>`};
+const setBody=()=>{let h='';for(const c in SET){if(!sq&&c!==cat)continue;for(const g in SET[c]){const f=SET[c][g].filter(x=>!sq||(x.n+x.d+g+c).toLowerCase().includes(sq.toLowerCase()));if(f.length)h+=`<section class="grp"><h2>${sq?c+': ':''}${g}</h2>${f.map(x=>optH(c,x)).join('')}</section>`}}$('#sb').innerHTML=h||'<div class="empty">No settings match.</div>';document.querySelectorAll('.cats button').forEach(b=>b.setAttribute('aria-current',!sq&&b.dataset.id===cat))};
+const settings=()=>{main.innerHTML=`<div class="page"><div class="row" style="flex-wrap:wrap"><h1>Settings</h1><div class="sp"></div><label class="search" style="max-width:280px">${ic('search')}<input id="sq" class="field" placeholder="Search settings" aria-label="Search settings" value="${esc(sq)}"></label></div><div class="set"><div class="cats">${Object.keys(SET).map(c=>`<button data-a="cat" data-id="${c}">${c}</button>`).join('')}</div><div id="sb"></div></div></div>`;setBody()};
+
+/* ---------- shell ---------- */
+const V={home:[home,'Home','home'],notes:[notes,'Notes','note'],meetings:[meetings,'Meetings','meet','Later'],options:[settings,'Settings','gear']};
+const navB=k=>`<button class="nav" data-a="go" data-id="${k}" ${view===k?'aria-current="page"':''} title="${V[k][1]}" aria-label="${V[k][1]}">${ic(V[k][2])}<span>${V[k][1]}</span>${V[k][3]?`<em>${V[k][3]}</em>`:''}</button>`;
+const draw=()=>{$('#navs').innerHTML=['home','notes','meetings'].map(navB).join('');$('#navs2').innerHTML=navB('options');$('#brand span').textContent=S.name;$('#brand').setAttribute('aria-label',S.name+', try a different name');V[view][0]()};
+const go=v=>{if(D)stopD(false);view=V[v]?v:'home';showEd=false;if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);draw();main.scrollTop=0};
+
+/* ---------- simulated dictation ---------- */
+let D=null; $('#wave').innerHTML='<b></b>'.repeat(26);
+const startD=()=>{if(D)return;const w=SAY[say++%SAY.length].split(' ');D={w,n:0,at:Date.now(),dest:view==='notes'&&$('#body')?'note':'home',pos:$('#body')?.selectionStart};$('#livetxt').textContent='Listening';$('#livetxt').className='muted';$('#pop').hidden=false;$('#toast').hidden=true;
+ D.t=setInterval(()=>{const s=(Date.now()-D.at)/1000;$('#clock').textContent=clk(s);const on=D.n<D.w.length;document.querySelectorAll('#wave b').forEach((b,i)=>b.style.transform=`scaleY(${on?.14+Math.random()*.86*Math.sin((i+1)/27*Math.PI):.14})`);const n=Math.min(D.w.length,Math.floor((s-.5)*4.5));if(n>D.n){D.n=n;$('#livetxt').textContent=D.w.slice(0,n).join(' ');$('#livetxt').className=''}},110)};
+const stopD=keep=>{if(!D)return;clearInterval(D.t);const d=D,t=d.w.slice(0,d.n).join(' ');D=null;$('#pop').hidden=true;if(!keep){toast('Dictation canceled');return}if(!t){toast('Nothing heard yet');return}
+ if(d.dest==='note'){const b=$('#body'),p=d.pos??b.value.length,a=b.value.slice(0,p),z=b.value.slice(p),x=(a&&!/\s$/.test(a)?' ':'')+t+(z&&!/^\s/.test(z)?' ':'');b.value=a+x+z;touch();b.focus();b.selectionStart=b.selectionEnd=p+x.length;toast('Added to your note')}
+ else{S.tx.unshift({id:uid(),at:Date.now(),app:S.name,sec:Math.max(1,Math.round((Date.now()-d.at)/1000)),text:t});save();draw();main.scrollTop=0}};
+
+const A={
+ go:go, goto:c=>{cat=c;sq='';go('options')}, dictate:startD, finish:()=>stopD(true), cancel:()=>stopD(false),
+ copy:id=>copy(S.tx.find(x=>x.id===id).text), tonote:id=>{const x=S.tx.find(x=>x.id===id);toNote(x.text.split(' ').slice(0,5).join(' ').replace(/[,.]$/,''),x.text)},
+ play:id=>toast(`Playing ${plural(S.tx.find(x=>x.id===id).sec,'second')} of audio (simulated)`),
+ retry:id=>{const x=S.tx.find(x=>x.id===id);toast('Transcribing again (simulated)');setTimeout(()=>{if(!x.text&&x.fix)x.text=x.fix;save();if(view==='home')draw();toast('Transcript is ready')},900)},
+ pin:id=>{const x=S.tx.find(x=>x.id===id);x.pin=!x.pin;save();hist()}, expand:id=>{open[id]=!open[id];hist()}, filt:k=>{filt=k;home()},
+ deltx:id=>remove('tx',id,'Transcript deleted'),
+ note:id=>{S.sel=id;showEd=true;save();notes()}, back:()=>{showEd=false;draw()},
+ newnote:()=>{const n={id:uid(),at:Date.now(),title:'',body:''};S.notes.unshift(n);S.sel=n.id;nq='';showEd=true;save();notes();$('#title').focus()},
+ delnote:id=>{showEd=false;remove('notes',id,'Note deleted')}, copynote:id=>{const n=S.notes.find(x=>x.id===id);copy((n.title?n.title+'\n\n':'')+n.body)},
+ meet:id=>{if(M)return;S.msel=id;showEd=true;meetings()}, startmeet:()=>{if(!M)startMeet()}, pausemeet:()=>{M.paused=!M.paused;meetings()},
+ flag:()=>{const l=M.lines.at(-1);if(l){l[2]=1;meetings();const e=$('#mt');e.scrollTop=e.scrollHeight;toast('Marked')}},
+ endmeet:()=>{clearInterval(M.t);const {id,at,title,sec,lines}=M;M=null;S.meets.unshift({id,at,title,sec,lines});S.msel=id;showEd=true;save();meetings();toast('Meeting saved')},
+ delmeet:id=>{showEd=false;remove('meets',id,'Meeting deleted')}, copymeet:id=>copy(mtext(S.meets.find(x=>x.id===id))), meetnote:id=>{const m=S.meets.find(x=>x.id===id);toNote(m.title,m.lines.map(l=>`[${clk(l[0])}] ${l[1]}`).join('\n'))},
+ cat:c=>{cat=c;sq='';$('#sq').value='';setBody()},
+ setbtn:b=>{if(b==='Reset sample data'){const old=S;S=seed();save();draw();toast('Sample data reset',()=>{S=old})}else if(b==='Copy version')copy('0.10.3 custom');else toast(`"${b}" isn't part of the prototype yet`)},
+ rename:()=>{$('#nm').value=S.name;$('#sugs').innerHTML=['Undertone','Longhand','Sotto','Cadence','Out Loud'].map(n=>`<button class="btn" data-a="sug" data-id="${n}">${n}</button>`).join('');$('#dlg').showModal();$('#nm').select()},
+ sug:n=>{$('#nm').value=n}, closedlg:()=>$('#dlg').close(), savename:()=>{S.name=$('#nm').value.trim()||S.name;save();$('#dlg').close();draw()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){q=t.value;hist()}else if(t.id==='nq'){nq=t.value;noteList()}else if(t.id==='sq'){sq=t.value;setBody()}else if(t.id==='title'||t.id==='body')touch();else if(t.dataset.set){S.set[t.dataset.set]=t.type==='checkbox'?t.checked:t.value;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D)stopD(false);if(e.key==='Enter'&&e.target.id==='nm')A.savename()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==view)go(h)});
+view=V[location.hash.slice(1)]?location.hash.slice(1):'home'; draw();
+}
+</script>
+</body>
+</html>

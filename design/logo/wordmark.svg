@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 24" width="172" height="24" color="#659EFF" role="img" aria-label="T-Speach">
+  <path d="M2 15C5 15 5 10.5 8.5 10.5S12 20 15 20S18.5 3 22 3S25.5 20 29 20S32.5 10.5 36 10.5S40 15 43 15H55" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+  <circle cx="61" cy="15" r="2" fill="currentColor"/>
+  <text x="70" y="19" font-family="Arial, sans-serif" font-weight="700" font-size="21.5" fill="#FAFAFC">T-Speach</text>
+</svg>

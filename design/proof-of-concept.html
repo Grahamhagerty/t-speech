@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dictation app prototype</title>
+<meta name="claude:search" content="A clickable proof of concept for a desktop dictation app: a side panel and talk bar that sit beside other apps, plus a full window, in black, gray and blue. Rename it, browse and copy past transcripts, write and dictate notes, try a live meeting transcript, and look through regrouped settings. Sample content, simulated dictation. A UI mockup or wireframe for a voice-to-text app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Change these first: they restyle the whole prototype. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0a0b; --side:#101012; --panel:#151517; --raised:#1d1d20; --hover:#242428;
+  --line:#29292d; --line2:#3b3b41;
+  --ink:#f3f3f5; --ink2:#b0b0b8; --ink3:#8b8b94;
+  --blue:#4c8dff; --blue-ink:color-mix(in srgb,var(--blue) 62%,#fff); --blue-soft:color-mix(in srgb,var(--blue) 22%,#0a0a0b); --on-blue:#07101f; --desk:#58656b;
+  --bad:#ff8a80; --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Geist,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;border-radius:8px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0}
+p{margin:0}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--ink3)} .small{font-size:13px} .sp{flex:1}
+.row{display:flex;align-items:center;gap:10px}
+.num{font-variant-numeric:tabular-nums}
+
+#app{display:grid;grid-template-columns:212px minmax(0,1fr);height:100%}
+#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:2px}
+#brand{display:flex;align-items:center;gap:10px;padding:6px 10px;margin-bottom:14px;font-size:17px;font-weight:600;letter-spacing:-.01em;text-align:left}
+#brand:hover{background:var(--raised)}
+#brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mark{display:flex;align-items:center;gap:2.5px;height:20px;flex:none}
+.mark b{width:3px;border-radius:2px;background:var(--blue)}
+.nav{display:flex;align-items:center;gap:11px;padding:0 10px;height:40px;color:var(--ink2);text-align:left}
+.nav:hover{background:var(--raised);color:var(--ink)}
+.nav[aria-current=page]{background:var(--raised);color:var(--ink);font-weight:500}
+.nav[aria-current=page] svg{color:var(--blue)}
+.nav em{margin-left:auto;font-style:normal;font-weight:400;font-size:12px;color:var(--ink3)}
+#proto{padding:10px;font-size:13px;line-height:1.45;color:var(--ink3);border-top:1px solid var(--line);margin-top:8px}
+
+main{overflow:auto;height:100%}
+.page{max-width:920px;margin:0 auto;padding:30px 32px 48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line2);background:var(--panel);font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.pri:hover{background:color-mix(in srgb,var(--blue) 84%,#fff)}
+.ib{display:inline-grid;place-items:center;width:36px;height:36px;color:var(--ink3)}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib.on{color:var(--blue)}
+.field{height:40px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);padding:0 12px;width:100%}
+.field::placeholder,textarea::placeholder{color:var(--ink3)}
+.search{position:relative;flex:1 1 180px}
+.search svg{position:absolute;left:11px;top:11px;color:var(--ink3)}
+.search input{padding-left:38px}
+
+/* Home */
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 24px;color:var(--ink3);font-size:14px}
+.status button{padding:0;border-radius:4px;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+.status button:hover{color:var(--ink)}
+kbd{font:500 13px/1 Geist,"Segoe UI",sans-serif;border:1px solid var(--line2);background:var(--raised);border-radius:5px;padding:3px 7px;color:var(--ink)}
+.latest{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px 16px}
+.latest .txt{font-size:19px;line-height:1.5;margin:10px 0 18px;max-height:230px;overflow:auto;overflow-wrap:anywhere;text-wrap:pretty}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 6px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:8px;padding:3px;gap:2px;background:var(--panel)}
+.seg button{height:32px;padding:0 12px;border-radius:6px;color:var(--ink2);font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--hover);color:var(--ink)}
+.day{font-size:13px;color:var(--ink3);padding:18px 0 6px;border-bottom:1px solid var(--line)}
+.item{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.item time{color:var(--ink3);font-size:13px;padding-top:2px}
+.item .t{text-align:left;padding:0;border-radius:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;width:100%}
+.item .t.open{display:block}
+.item .meta{font-size:13px;color:var(--ink3);margin-top:3px}
+.item .ico{display:flex;margin:-6px 0;align-items:center;position:relative}
+.item .more{display:flex;position:absolute;right:100%;top:0;padding-left:28px;background:linear-gradient(90deg,#0a0a0b00,var(--bg) 26px);opacity:0;pointer-events:none;transition:opacity .12s}
+.item:hover .more,.item:focus-within .more{opacity:1;pointer-events:auto}
+.fail{color:var(--bad)}
+.empty{padding:44px 0;text-align:center;color:var(--ink3)}
+
+/* Notes and meetings */
+.split{display:grid;grid-template-columns:270px minmax(0,1fr);height:100%}
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.list header{padding:24px 16px 12px;display:grid;gap:14px}
+.list .scroll{overflow:auto;padding:0 8px 24px}
+.li{display:block;width:100%;text-align:left;padding:10px;margin-bottom:2px}
+.li:hover{background:var(--panel)} .li[aria-current=true]{background:var(--raised)}
+.li b,.li span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li b{font-weight:500} .li span{font-size:13px;color:var(--ink3)}
+.ed{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.bar>.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:4px;padding:12px 20px;border-bottom:1px solid var(--line);min-height:61px}
+#title{font-size:26px;font-weight:600;letter-spacing:-.02em;background:none;border:0;outline:0;padding:26px 32px 6px;width:100%}
+#body{flex:1;background:none;border:0;outline:0;resize:none;padding:6px 32px 32px;font-size:16px;line-height:1.7;width:100%}
+.back{display:none}
+.mt{flex:1;overflow:auto;padding:24px 32px 40px}
+.ln{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:7px 0;max-width:74ch}
+.ln time{color:var(--ink3);font-size:13px;padding-top:2px}
+.ln.flag p{background:var(--blue-soft);border-radius:6px;padding:2px 10px;margin-left:-10px}
+.live{color:var(--blue-ink);display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue)}
+
+/* Settings */
+.set{display:grid;grid-template-columns:176px minmax(0,1fr);gap:36px;margin-top:24px;align-items:start}
+.cats{display:grid;gap:2px;position:sticky;top:20px}
+.cats button{height:38px;padding:0 12px;text-align:left;color:var(--ink2);white-space:nowrap}
+.cats button:hover{color:var(--ink);background:var(--panel)}
+.cats button[aria-current=true]{background:var(--raised);color:var(--ink);font-weight:500}
+.grp{margin-bottom:30px}.grp h2{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:20px;padding:12px 0;border-bottom:1px solid var(--line);min-height:60px}
+.opt>div{flex:1}.opt small{display:block;font-size:13px;color:var(--ink3);line-height:1.45}
+.opt select,.opt input[type=text]{width:220px;flex:none}
+.opt input[type=range]{width:220px;accent-color:var(--blue)}
+.tog{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;margin:0;cursor:pointer;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog:checked{background:var(--blue)}.tog:checked::after{transform:translateX(18px)}
+
+/* Desktop, side panel and talk bar */
+#stage{display:flex;flex-direction:column;height:100%}
+#mid{flex:1;min-height:0;display:flex}
+#app{width:100%} body:not(.win) #app,body.win #desk,body.win #dock{display:none}
+#desk{flex:1;background:var(--desk);padding:36px;display:flex}
+.msg{flex:1;background:#fff;color:#1d2023;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;color-scheme:light}
+.msg header{background:#eceef0;padding:12px 20px;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 14px}
+.msg header span,.msg div span{font-weight:400;color:#555b62}
+.msg div{padding:13px 20px;border-bottom:1px solid #dfe2e5}
+#mail{flex:1;border:0;outline:0;resize:none;padding:20px;font-size:17px;line-height:1.6;background:#fff;color:#1d2023;min-height:120px}
+#mail::placeholder{color:#626870}
+#dock{flex:0 0 396px;background:var(--side);display:flex;flex-direction:column}
+#dock.left{order:-1} #dock.slim{flex-basis:76px;align-items:center;padding:12px 0;gap:4px}
+#dock.slim .nav{flex-direction:column;justify-content:center;gap:4px;width:64px;height:58px;padding:0;font-size:12px}
+.dh{display:flex;align-items:center;gap:2px;padding:12px 12px 8px 16px}
+.dh .nm{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;padding:6px 8px 6px 0;text-align:left}
+.dh .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dh .nm:hover span{text-decoration:underline;text-underline-offset:4px}
+.tabs{display:flex;gap:2px;padding:0 12px 12px}
+.tabs button{flex:1;height:40px;color:var(--ink2);font-weight:500}
+.tabs button:hover{background:var(--raised);color:var(--ink)}.tabs button[aria-pressed=true]{background:var(--hover);color:var(--ink)}
+.dp{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 16px 16px}
+.dp .search{flex:none}.dp .seg button{flex:1;padding:0 6px}
+.dscroll{flex:1;overflow:auto;margin:0 -8px}
+.clip{padding:12px 8px 6px;border-radius:12px}.clip:hover{background:var(--panel)}
+.clip .t{text-align:left;padding:0;border-radius:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;width:100%}
+.clip:first-child .t{-webkit-line-clamp:5}.clip .t.open{display:block}
+.clip .row{gap:0;margin-top:2px}.clip .meta{font-size:13px;color:var(--ink3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb{height:36px;padding:0 9px;font-weight:500;font-size:14px}.tb:hover{background:var(--hover)}.tb.b{color:var(--blue-ink)}
+.chips{display:flex;gap:6px}.chips button{height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:18px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button:hover{background:var(--raised)}.chips button[aria-pressed=true]{background:var(--hover)}.chips .fix{flex:none}
+#dock #title{font-size:20px;padding:4px 0 0}#dock #body{background:var(--bg);border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.6}
+#dock .ln{grid-template-columns:52px minmax(0,1fr);padding:6px 8px}
+#dock .opt select,#dock .opt input[type=text]{width:220px}#dock .opt{gap:12px}
+#bar{background:#050506;border-top:1px solid var(--line);padding:11px 18px;display:flex;align-items:center;gap:14px;min-height:72px}
+#bar[hidden]{display:none}#bar.top{order:-1;border-top:0;border-bottom:1px solid var(--line)}
+#bar .btn{height:46px;border-radius:23px;padding:0 18px}#bar .btn.pri{min-width:112px;font-weight:600;font-size:16px}
+#wave{display:flex;align-items:center;gap:3px;height:30px;flex:none}
+#wave b{width:3px;height:100%;border-radius:2px;background:var(--blue);transform:scaleY(.13);transition:transform .11s}
+#cap{flex:1;overflow:hidden}#cap div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cap div:first-child{font-size:16px}
+.sw{display:flex;gap:6px;flex:none}.sw button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;padding:4px}.sw button[aria-pressed=true]{border-color:var(--ink)}
+.sw i{display:block;width:100%;height:100%;border-radius:50%}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#0a0a0b;border-radius:10px;padding:10px 16px;font-weight:500;display:flex;gap:16px;z-index:6;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}#toast button{padding:0;font-weight:600;text-decoration:underline;color:#0a0a0b}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:24px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:#000a}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+
+@media(max-width:760px){
+  #mid{flex-direction:column}#desk{padding:12px;flex:0 0 34%}#dock{flex:1!important;min-height:0}#dock.left{order:0}#dock.slim{flex:none!important;flex-direction:row;justify-content:center;padding:4px 0}
+  .msg div{display:none}
+  #app{grid-template-columns:60px minmax(0,1fr)}
+  #side{padding:14px 8px;align-items:center}
+  #brand span,.nav span,.nav em,#proto{display:none}
+  #brand,.nav{padding:0;width:44px;height:44px;justify-content:center}
+  .page{padding:24px 20px 40px}
+  .split{grid-template-columns:220px minmax(0,1fr)}
+  .set{grid-template-columns:minmax(0,1fr);gap:20px}
+  .cats{display:flex;overflow-x:auto;position:static}.cats button{flex:none}
+  #title,#body,.mt{padding-left:20px;padding-right:20px}
+}
+@media(max-width:600px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .split.show .list,.split:not(.show) .ed{display:none}
+  .back{display:inline-grid}
+  .item{grid-template-columns:minmax(0,1fr) auto}.item time{grid-column:1/-1;padding:0;margin-bottom:-10px}
+  .item .more{display:none}.item:focus-within .more{display:flex}
+  .opt{flex-wrap:wrap;gap:10px}.opt:not(:has(.tog))>div{flex-basis:100%}
+  .opt select,.opt input[type=text],.opt input[type=range]{width:100%}
+  .bar .btn span,#bar .btn span{display:none}
+  #bar{gap:8px;padding:10px 12px;flex-wrap:wrap}#bar #wave{display:none}#bar .btn{padding:0 14px}#bar .btn.pri{min-width:84px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="mid">
+  <div id="desk"><section class="msg" aria-label="Sample message in another app"><header>New message <span>Stands in for any app you're typing in</span></header><div><span>To</span> Dana</div><div><span>Subject</span> Revised drawings</div><textarea id="mail" aria-label="Message text" placeholder="Press Talk and your words land here."></textarea></section></div>
+  <aside id="dock" aria-label="Side panel"></aside>
+  <div id="app">
+  <nav id="side" aria-label="Main">
+    <button id="brand" data-a="rename" title="Change the name"><i class="mark" aria-hidden="true"><b style="height:35%"></b><b style="height:75%"></b><b style="height:100%"></b><b style="height:55%"></b><b style="height:25%"></b></i><span></span></button>
+    <div id="navs" style="display:contents"></div>
+    <div class="sp"></div>
+    <div id="navs2" style="display:contents"></div>
+    <div id="proto">Prototype with sample content. Recording is simulated.</div>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="bar"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgh">
+  <h2 id="dlgh" style="font-size:20px">Name your app</h2>
+  <p class="muted" style="margin:6px 0 14px">Call it whatever you like. You can change it again any time in Settings.</p>
+  <input id="nm" class="field" maxlength="22" aria-label="App name">
+  <div class="names" id="sugs"></div>
+  <div class="row"><div class="sp"></div><button class="btn" data-a="closedlg">Cancel</button><button class="btn pri" data-a="savename">Use this name</button></div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s), main=$('#main');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'M3 11l9-7 9 7v9H3zM9 20v-6h6v6',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',meet:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0',copy:'M9 9h11v11H9zM5 15H4V4h11v1',search:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l4 4',play:'M7 5l12 7-12 7z',pause:'M8 5v14M16 5v14',redo:'M20 11a8 8 0 10-2 6M20 5v6h-6',pin:'M6 3h12v18l-6-5-6 5z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',plus:'M12 5v14M5 12h14',mic:'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3M5 11a7 7 0 0014 0M12 18v3',back:'M15 5l-7 7 7 7',stop:'M6 6h12v12H6z',fwd:'M9 5l7 7-7 7',dock:'M3 5h18v14H3zM15 5v14',flag:'M5 21V4h13l-3 5 3 5H5'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const ib=(n,label,a,id,on)=>`<button class="ib${on?' on':''}" data-a="${a}" data-id="${id}" title="${label}" aria-label="${label}">${ic(n)}</button>`;
+
+/* ---------- sample data ---------- */
+const MIN=6e4, now=Date.now(), ago=(d,h,m)=>{const t=new Date();t.setDate(t.getDate()-d);t.setHours(h,m,0,0);return +t};
+const seed=()=>({
+  name:'Aside', accent:'#4c8dff', mail:'Hi Dana,\n\n', set:{}, sel:'n1', msel:'m1',
+  tx:[
+    {id:'t1',at:now-4*MIN,app:'Outlook',sec:19,text:"Hi Dana, thanks for sending the revised drawings over. The layout works for us, but could we move the entry about two feet to the left so it lines up with the walkway? If that doesn't affect the schedule, please go ahead and update the set."},
+    {id:'t2',at:now-11*MIN,app:'Chrome',sec:7,text:'Best way to mount acoustic panels on a brick wall without drilling'},
+    {id:'t3',at:now-26*MIN,app:'Slack',sec:14,text:'',fix:"Running about ten minutes late, start without me and I'll catch up on the budget section when I get there."},
+    {id:'t4',at:ago(1,16,42),app:'Word',sec:41,pin:1,text:'The goal of this phase is to agree on the look and the layout before anyone spends time on details. We will review three directions, pick one, and list what we would change. Anything that affects cost gets flagged the same day, not at the end.'},
+    {id:'t5',at:ago(1,14,8),app:'Slack',sec:9,text:'Can you send me the latest version of the site plan when you get a minute? No rush, end of day is fine.'},
+    {id:'t6',at:ago(1,9,15),app:'Outlook',sec:22,text:"Good morning Sam, following up on the quote from last week. We're ready to move forward with option two. Could you confirm the lead time and let me know what you need from us to get started?"},
+    {id:'t7',at:ago(3,11,30),app:'Notepad',sec:12,text:'Pick up two boxes of three inch screws, wood filler, and a new blade for the miter saw.'}],
+  notes:[
+    {id:'n1',at:now-38*MIN,title:'Studio refresh ideas',body:"Keep the long wall clear so there's room to pin up work in progress.\n\nLighting: one strong lamp over the desk, everything else softer.\n\nAsk about lead times on the shelving before ordering anything."},
+    {id:'n2',at:ago(1,17,20),title:'Questions for Friday',body:'Who signs off on the final layout?\nIs the budget fixed, or is there room for one upgrade?\nWhat does done look like?'},
+    {id:'n3',at:ago(4,8,50),title:'Reading list',body:'Two books to find:\nThe one about lettering that Sam mentioned\nAnything good on daylight in small rooms'}],
+  meets:[
+    {id:'m1',at:ago(1,10,0),title:'Project kickoff',sec:4320,lines:[[12,"Thanks for making the time, everyone. I'd like to leave today with a clear first step."],[95,'The main constraint is the schedule. We need drawings approved before the holiday break.'],[204,"Let's agree that Dana owns the drawings and Sam owns the pricing.",1],[611,'One open question is whether the entry moves. It changes the walkway but not the structure.'],[1480,'If the entry moves, we need the updated set by Wednesday to stay on track.',1],[4260,'Good. Same time next week, and send questions before then.']]},
+    {id:'m2',at:ago(6,13,30),title:'Supplier call',sec:1860,lines:[[8,'I wanted to walk through option one and option two side by side.'],[340,'Option two has a longer lead time, but the finish holds up better.'],[1702,"We'll send a written quote by the end of the week."]]}]
+});
+const KEY='dictation-poc-2'; let S=seed();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.tx&&j.notes)S={...S,...j}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const SAY=["Okay, here's a quick thought before I lose it. The first screen should show me what I just said, with one button to copy it.","Let's plan on reviewing this Thursday morning. I'll bring two options and we can choose the one that feels simpler.","Remind me to check the measurements again before we order, because the last set was off by half an inch."];
+const TALK=["Alright, let's get started. I'll keep this running so nobody has to take notes.","First item is the layout. We have two versions and they mostly differ in the entry.","I prefer the second one because it keeps the long wall open.","Agreed. The only concern is cost, so let's get a number before we commit.","I can have that by Tuesday, as long as the measurements are final.","Then the action item is to confirm measurements today.","Next is the schedule. Nothing has moved since last week."];
+let say=0, q='', filt='all', cat='Dictation', sq='', nq='', open={}, view='home';
+
+/* ---------- helpers ---------- */
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayOf=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);return d===0?'Today':d===1?'Yesterday':a.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})};
+const clk=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const words=s=>(s.trim().match(/\S+/g)||[]).length, plural=(n,w)=>`${n.toLocaleString()} ${w}${n===1?'':'s'}`;
+let tt; const toast=(m,undo)=>{const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${undo?'<button>Undo</button>':''}`;if(undo)e.querySelector('button').onclick=()=>{undo();save();draw();e.hidden=true};e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?6000:1800)};
+const copy=async t=>{let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}toast(ok?'Copied':"Couldn't copy. Select the text and press Ctrl+C.")};
+const remove=(k,id,label)=>{const i=S[k].findIndex(x=>x.id===id);if(i<0)return;const [x]=S[k].splice(i,1);save();draw();toast(label,()=>S[k].splice(i,0,x))};
+const toNote=(title,body)=>{const n={id:uid(),at:Date.now(),title,body};S.notes.unshift(n);S.sel=n.id;save();toast('Saved to Notes')};
+
+const appN=a=>a==='~'?S.name:a;
+const get=id=>{const i=id.indexOf('/'),c=id.slice(0,i),n=id.slice(i+1);return S.set[id]??Object.values(SET[c]).flat().find(x=>x.n===n).v};
+
+/* ---------- home ---------- */
+const home=()=>{
+  const last=S.tx[0], today=S.tx.filter(x=>dayOf(x.at)==='Today'&&x.text);
+  main.innerHTML=`<div class="page">
+  <div class="row"><h1>Home</h1><div class="sp"></div><button class="btn pri" data-a="dictate">${ic('mic')}Dictate</button></div>
+  <div class="status"><span>Hold ${keys().split('+').map(k=>`<kbd>${esc(k.trim())}</kbd>`).join(' ')} in any app</span><span>Microphone: <button data-a="goto" data-id="Audio">${esc(get('Audio/Microphone'))}</button></span><span>Model: <button data-a="goto" data-id="Speech model">${esc(get('Speech model/Speech model'))}</button></span></div>
+  ${last?`<section class="latest" aria-label="Latest transcript"><div class="row small muted"><span>Latest, ${hm(last.at)} in ${esc(appN(last.app))}</span><div class="sp"></div><span>${plural(today.reduce((a,x)=>a+words(x.text),0),'word')} today</span></div>
+   ${last.text?`<p class="txt">${esc(last.text)}</p><div class="acts"><button class="btn pri" data-a="copy" data-id="${last.id}">${ic('copy')}Copy</button><button class="btn" data-a="tonote" data-id="${last.id}">${ic('note')}Save to Notes</button><button class="btn" data-a="play" data-id="${last.id}">${ic('play')}Play recording</button><button class="btn" data-a="retry" data-id="${last.id}">${ic('redo')}Transcribe again</button></div>`
+   :`<p class="txt fail">No text came through. The recording is saved.</p><div class="acts"><button class="btn pri" data-a="retry" data-id="${last.id}">${ic('redo')}Transcribe again</button></div>`}</section>`:''}
+  <div class="tools"><label class="search">${ic('search')}<input id="q" class="field" placeholder="Search transcripts" aria-label="Search transcripts" value="${esc(q)}"></label>
+  <div class="seg" role="group" aria-label="Filter">${[['all','All'],['pin','Pinned'],['fail','Needs a retry']].map(([k,l])=>`<button data-a="filt" data-id="${k}" aria-pressed="${filt===k}">${l}</button>`).join('')}</div></div>
+  <div id="hist"></div></div>`; hist();
+};
+const hist=()=>{
+  if(!$('#hist'))return clips();
+  const f=S.tx.filter((x,i)=>(i||q||filt!=='all')&&(filt==='all'||(filt==='pin'?x.pin:!x.text))&&(x.text+' '+appN(x.app)).toLowerCase().includes(q.toLowerCase()));let d='';
+  $('#hist').innerHTML=f.map(x=>{const g=dayOf(x.at),h=g!==d?`<div class="day">${g}</div>`:'';d=g;
+   return h+`<div class="item"><time class="num">${hm(x.at)}</time><div>${x.text?`<button class="t${open[x.id]?' open':''}" data-a="expand" data-id="${x.id}" aria-expanded="${!!open[x.id]}">${esc(x.text)}</button>`:'<span class="fail">No text came through. The recording is saved.</span>'}<div class="meta">${esc(appN(x.app))}, ${plural(x.sec,'second')}</div></div>
+   <div class="ico"><span class="more">${ib('play','Play recording','play',x.id)}${x.text?ib('note','Save to Notes','tonote',x.id):''}${x.text?ib('redo','Transcribe again','retry',x.id):''}${ib('trash','Delete','deltx',x.id)}</span>${ib('pin',x.pin?'Unpin':'Pin','pin',x.id,x.pin)}${x.text?ib('copy','Copy','copy',x.id):`<button class="btn" data-a="retry" data-id="${x.id}">${ic('redo')}Retry</button>`}</div></div>`}).join('')
+   ||`<div class="empty">${q?`Nothing matches "${esc(q)}".`:filt==='pin'?'Pin a transcript to keep it here.':filt==='fail'?'Everything came through.':'Your transcripts will appear here.'}</div>`;
+};
+
+/* ---------- notes ---------- */
+const noteList=()=>{if(!$('#nl'))return;const f=S.notes.filter(n=>(n.title+n.body).toLowerCase().includes(nq.toLowerCase()));$('#nl').innerHTML=f.map(n=>`<button class="li" data-a="note" data-id="${n.id}" aria-current="${n.id===S.sel}"><b>${esc(n.title||'Untitled note')}</b><span>${dayOf(n.at)}${n.body?', '+esc(n.body.slice(0,60)):''}</span></button>`).join('')||`<div class="empty">${nq?'No notes match.':'No notes yet.'}</div>`};
+let showEd=false;
+const notes=()=>{
+  const n=S.notes.find(x=>x.id===S.sel)||S.notes[0]; if(n)S.sel=n.id;
+  main.innerHTML=`<div class="split${showEd?' show':''}"><div class="list"><header><div class="row"><h1>Notes</h1><div class="sp"></div>${ib('plus','New note','newnote','')}</div><label class="search">${ic('search')}<input id="nq" class="field" placeholder="Search notes" aria-label="Search notes" value="${esc(nq)}"></label></header><div class="scroll" id="nl"></div></div>
+  <div class="ed">${n?`<div class="bar"><button class="ib back" data-a="back" aria-label="Back to notes">${ic('back')}</button><span class="small muted num" id="nstat"></span><div class="sp"></div>${ib('trash','Delete note','delnote',n.id)}${ib('copy','Copy note','copynote',n.id)}<button class="btn pri" data-a="dictate">${ic('mic')}<span>Dictate</span></button></div><input id="title" value="${esc(n.title)}" placeholder="Untitled note" aria-label="Note title"><textarea id="body" placeholder="Type, or press Dictate and talk." aria-label="Note text">${esc(n.body)}</textarea>`:`<div class="empty" style="margin:auto"><p style="margin-bottom:14px">Write something down, or just say it.</p><button class="btn pri" data-a="newnote">${ic('plus')}New note</button></div>`}</div></div>`;
+  noteList(); if(n)nstat(n);
+};
+const nstat=n=>{const e=$('#nstat');if(e)e.textContent=`Saved, ${plural(words(n.body),'word')}`};
+const touch=()=>{const n=S.notes.find(x=>x.id===S.sel);if(!n)return;n.title=$('#title').value;n.body=$('#body').value;n.at=Date.now();save();noteList();nstat(n)};
+
+/* ---------- meetings ---------- */
+let M=null;
+const lineH=l=>`<div class="ln${l[2]?' flag':''}"><time class="num">${clk(l[0])}</time><p>${esc(l[1])}</p></div>`;
+const meetings=()=>{
+  const m=M||S.meets.find(x=>x.id===S.msel)||S.meets[0];
+  main.innerHTML=`<div class="split${showEd||M?' show':''}"><div class="list"><header><h1>Meetings</h1><button class="btn pri" data-a="startmeet" ${M?'disabled style="opacity:.45"':''}>${ic('mic')}Start a meeting</button></header><div class="scroll">${(M?[M]:[]).concat(S.meets).map(x=>`<button class="li" data-a="meet" data-id="${x.id}" aria-current="${x===m}"><b>${esc(x.title)}</b><span>${x===M?'Recording now':dayOf(x.at)+', '+clk(x.sec)}</span></button>`).join('')||'<div class="empty">No meetings yet.</div>'}</div></div>
+  <div class="ed">${m?`<div class="bar">${M?`<span class="live num" id="mclk">${clk(M.sec)}</span><div class="sp"></div><button class="btn" data-a="flag" aria-label="Mark this moment">${ic('flag')}<span>Mark this</span></button>&nbsp;<button class="btn" data-a="pausemeet" aria-label="${M.paused?'Resume':'Pause'}">${ic(M.paused?'play':'pause')}<span>${M.paused?'Resume':'Pause'}</span></button>&nbsp;<button class="btn pri" data-a="endmeet">${ic('stop')}<span>End</span></button>`:`<button class="ib back" data-a="back" aria-label="Back to meetings">${ic('back')}</button><span class="small muted">${dayOf(m.at)}, ${clk(m.sec)}, ${plural(m.lines.filter(l=>l[2]).length,'marked moment')}</span><div class="sp"></div>${ib('trash','Delete meeting','delmeet',m.id)}${ib('note','Save to Notes','meetnote',m.id)}<button class="btn" data-a="copymeet" data-id="${m.id}">${ic('copy')}<span>Copy transcript</span></button>`}</div><div class="mt" id="mt"><h1 style="margin-bottom:18px">${esc(m.title)}</h1>${m.lines.map(lineH).join('')||'<p class="muted">Listening. Lines appear here as people talk.</p>'}</div>`:'<div class="empty" style="margin:auto">Start a meeting and the transcript fills in as people talk.</div>'}</div></div>`;
+};
+const startMeet=()=>{M={id:uid(),at:Date.now(),title:'Meeting, '+hm(Date.now()),sec:0,lines:[],paused:false,n:0};if(view==='panel')draw();else go('meetings');M.t=setInterval(()=>{if(!M||M.paused)return;M.sec++;const l=M.sec%3===1?TALK[M.n++%TALK.length]:null;if(l)M.lines.push([M.sec,l]);mTick(l)},1000)};
+const mtext=m=>m.title+'\n\n'+m.lines.map(l=>`[${clk(l[0])}] ${l[1]}`).join('\n');
+
+/* ---------- settings: today's options, regrouped (Mac- and Linux-only ones left out) ---------- */
+const T=(n,d,v)=>({n,d,v:!!v,k:'t'}), O=(n,d,...o)=>({n,d,o,v:o[0],k:'s'}), X=(n,d,v)=>({n,d,v,k:'x'}), R=(n,d,v)=>({n,d,v,k:'r'}), B=(n,d,b)=>({n,d,b,k:'b'});
+const SET={
+ 'Dictation':{'Shortcuts':[X('Dictate','Hold to talk, release to paste','Ctrl + Space'),O('Shortcut behavior','','Hold or tap','Hold only','Tap only'),X('Cancel','','Esc')],
+  'Putting text into apps':[O('Paste method','','Paste (Ctrl+V)','Type it out','Copy only'),O('After pasting','What happens to your clipboard','Restore what was there','Keep the transcript'),T('Press Enter after pasting','Sends the message right away in chat apps'),T('Add a space at the end','')],
+  'Talk bar':[O('Show the talk bar','','Always','Only while recording'),O('Bar position','','Bottom of screen','Top of screen'),T('Show words as I talk','',1)]},
+ 'Audio':{'Microphone':[O('Microphone','','Razer Seiren Mini','System default'),O('Input channel','','Automatic','Left','Right'),T('Keep microphone open between dictations','Starts faster, uses a little more power'),T('Mute other sound while recording','')],
+  'Sounds':[T('Play start and stop sounds','',1),O('Sound','','Marimba','Pop'),O('Play through','','System default'),R('Volume','',70)]},
+ 'Speech model':{'Model':[O('Speech model','Runs on this computer','Parakeet Unified English','Whisper Large v3 Turbo','Whisper Medium'),O('Run on','','Graphics card','Processor'),O('Unload when idle','Frees memory','After 5 minutes','Never','Right away'),B('Browse models','78 available','Browse')],
+  'Language':[X('Languages you speak','','English'),T('Only detect my languages',''),T('Translate to English','')],
+  'Accuracy':[X('Custom words','Names and terms to get right','Add words, separated by commas'),T('Remove filler words','Such as um and uh',1),T('Skip silence','',1),T('Split long recordings','Helps with recordings over a few minutes',1)]},
+ 'AI cleanup':{'Cleanup':[T('Clean up transcripts with AI','Sends text to the provider you choose'),X('Shortcut with cleanup','','Ctrl + Shift + Space'),O('Provider','','OpenAI','Anthropic','Groq','OpenRouter','On this computer'),X('Model','',''),B('API key','Stored on this computer','Add key'),X('Server address','For your own or a local server','http://localhost:11434/v1'),X('Instructions','','Fix punctuation and remove filler words')]},
+ 'History':{'Saved transcripts':[O('Keep transcripts','Today the app keeps only the last 5','Forever','Last 500','Last 5'),O('Delete audio recordings','Text stays after the audio is gone','After 2 weeks','After 3 months','Never'),B('Data folder','','Open folder')]},
+ 'App':{'Name and color':[{n:'App name',d:'Shown in the panel, the window and the tray',k:'n'},{n:'Highlight color',d:'',k:'c'}],
+  'Side panel':[O('Dock the panel','','Right side','Left side')],
+  'Startup and window':[T('Open when I sign in',''),T('Start in the background',''),T('Show tray icon','',1),O('App language','','English','Español','Français','Deutsch')],
+  'About':[B('Version','0.10.3, custom build','Copy version'),{n:'Built on Handy',d:'Open source by CJ Pais, MIT License. This credit has to stay.',k:'i'},B('Prototype','Clears your changes on this page','Reset sample data')]},
+ 'Troubleshooting':{'Pasting':[T('Reliable paste','Waits for the other app to confirm'),R('Delay before pasting','',30),R('Delay after pasting','',30)],
+  'Recording':[T('Keep microphone always on','Starts instantly, but Windows shows the microphone in use'),R('Hold time before it counts as a hold','',30),O('Silence detector','','Silero','Earshot'),R('Extra recording time','Catches the end of a sentence',20),R('Word correction strength','',35),O('Shortcut engine','','Handy keys','System')],
+  'Logs':[O('Log detail','','Normal','Detailed'),B('Live log','','Open'),B('Test the keyboard shortcut','','Start test'),T('Show experimental features','')]}
+};
+const optH=(c,x)=>{const id=c+'/'+x.n,v=S.set[id]??x.v,a=`data-set="${esc(id)}" aria-label="${esc(x.n)}" id="s-${esc(id.replace(/\W/g,''))}"`;
+ const ctl=x.k==='t'?`<input type="checkbox" role="switch" class="tog" ${a} ${v?'checked':''}>`:x.k==='s'?`<select class="field" ${a}>${x.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`:x.k==='x'?`<input type="text" class="field" ${a} value="${esc(v)}">`:x.k==='r'?`<input type="range" ${a} value="${v}">`:x.k==='b'?`<button class="btn" data-a="setbtn" data-id="${esc(x.b)}">${esc(x.b)}</button>`:x.k==='n'?`<input type="text" class="field" data-name maxlength="22" aria-label="App name" placeholder="Aside" value="${esc(S.name)}">`:x.k==='c'?`<div class="sw">${[['Blue','#4c8dff'],['Ice','#86c5f5'],['Teal','#3fbfae'],['Amber','#eda63f'],['Silver','#cfd2d9']].map(([n,c])=>`<button data-a="accent" data-id="${c}" aria-label="${n}" title="${n}" aria-pressed="${S.accent===c}"><i style="background:${c}"></i></button>`).join('')}</div>`:'';
+ return `<div class="opt"><div>${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</div>${ctl}</div>`};
+const setBody=()=>{let h='';for(const c in SET){if(!sq&&c!==cat)continue;for(const g in SET[c]){const f=SET[c][g].filter(x=>!sq||(x.n+x.d+g+c).toLowerCase().includes(sq.toLowerCase()));if(f.length)h+=`<section class="grp"><h2>${sq?c+': ':''}${g}</h2>${f.map(x=>optH(c,x)).join('')}</section>`}}$('#sb').innerHTML=h||'<div class="empty">No settings match.</div>';document.querySelectorAll('.cats button').forEach(b=>b.setAttribute('aria-current',!sq&&b.dataset.id===cat))};
+const settings=()=>{main.innerHTML=`<div class="page"><div class="row" style="flex-wrap:wrap"><h1>Settings</h1><div class="sp"></div><label class="search" style="max-width:280px">${ic('search')}<input id="sq" class="field" placeholder="Search settings" aria-label="Search settings" value="${esc(sq)}"></label></div><div class="set"><div class="cats">${Object.keys(SET).map(c=>`<button data-a="cat" data-id="${c}">${c}</button>`).join('')}</div><div id="sb"></div></div></div>`;setBody()};
+
+/* ---------- side panel ---------- */
+let ptab='Clips', slim=false, dest='mail', undo=null;
+const curNote=()=>{const n=S.notes.find(x=>x.id===S.sel)||S.notes[0];if(n)S.sel=n.id;return n};
+const pick3=(list,cur)=>{const a=list.slice(0,3);if(cur&&!a.includes(cur))a[2]=cur;return a};
+const segH=()=>`<div class="seg" role="group" aria-label="Filter">${[['all','All'],['pin','Pinned'],['fail','Needs a retry']].map(([k,l])=>`<button data-a="filt" data-id="${k}" aria-pressed="${filt===k}">${l}</button>`).join('')}</div>`;
+const clips=()=>{const e=$('#clips');if(!e)return;const f=S.tx.filter(x=>(filt==='all'||(filt==='pin'?x.pin:!x.text))&&(x.text+' '+appN(x.app)).toLowerCase().includes(q.toLowerCase()));
+ e.innerHTML=f.map(x=>`<div class="clip">${x.text?`<button class="t${open[x.id]?' open':''}" data-a="expand" data-id="${x.id}" aria-expanded="${!!open[x.id]}">${esc(x.text)}</button>`:'<span class="fail">No text came through. The recording is saved.</span>'}<div class="row"><span class="meta">${dayOf(x.at)==='Today'?hm(x.at):dayOf(x.at).split(',')[0]}, ${esc(appN(x.app))}</span>${x.text?ib('pin',x.pin?'Unpin':'Pin','pin',x.id,x.pin)+ib('note','Add to open note','addnote',x.id)+`<button class="tb" data-a="insert" data-id="${x.id}" title="Put this in the message again">Insert</button><button class="tb b" data-a="copy" data-id="${x.id}">Copy</button>`:ib('trash','Delete','deltx',x.id)+`<button class="tb b" data-a="retry" data-id="${x.id}">Retry</button>`}</div></div>`).join('')||`<div class="empty">${q?`Nothing matches "${esc(q)}".`:filt==='pin'?'Pin a transcript to keep it here.':filt==='fail'?'Everything came through.':'Your transcripts will appear here.'}</div>`};
+const PT={Clips:'copy',Notes:'note',Meetings:'meet',Setup:'gear'};
+const QUICK=[['Dictation','Dictate'],['Dictation','Shortcut behavior'],['Audio','Microphone'],['Speech model','Speech model'],['App','Dock the panel'],['Dictation','Show the talk bar']];
+const panel=()=>{
+ const k=$('#dock'), old=$('.dscroll')?.scrollTop||0; k.className=(slim?'slim ':'')+(get('App/Dock the panel')==='Left side'?'left':'');
+ if(slim){k.innerHTML=`<button class="ib" data-a="untuck" title="Open the panel" aria-label="Open the panel">${ic(get('App/Dock the panel')==='Left side'?'fwd':'back')}</button>`+Object.keys(PT).map(t=>`<button class="nav" data-a="ptab" data-id="${t}">${ic(PT[t])}${t}</button>`).join('');return}
+ let h='';
+ if(ptab==='Clips')h=`<label class="search">${ic('search')}<input id="q" class="field" placeholder="Search transcripts" aria-label="Search transcripts" value="${esc(q)}"></label>${segH()}<div class="dscroll" id="clips"></div>`;
+ if(ptab==='Notes'){const n=curNote();h=`<div class="chips">${pick3(S.notes,n).map(x=>`<button data-a="note" data-id="${x.id}" aria-pressed="${x===n}">${esc(x.title||'Untitled note')}</button>`).join('')}<button class="fix" data-a="newnote" aria-label="New note" title="New note">+</button></div>${n?`<input id="title" value="${esc(n.title)}" placeholder="Untitled note" aria-label="Note title"><textarea id="body" placeholder="Type, or press Talk." aria-label="Note text">${esc(n.body)}</textarea><div class="acts"><button class="btn" data-a="dropnote">Insert in message</button><button class="btn" data-a="copynote" data-id="${n.id}">Copy</button><button class="btn" data-a="go" data-id="notes">All notes</button></div>`:'<div class="empty">No notes yet. Press + to start one.</div>'}`}
+ if(ptab==='Meetings'){const m=M||S.meets.find(x=>x.id===S.msel)||S.meets[0];h=`${M?'':`<button class="btn pri" data-a="startmeet">${ic('mic')}Start a meeting</button><div class="chips">${pick3(S.meets,m).map(x=>`<button data-a="meet" data-id="${x.id}" aria-pressed="${x===m}">${esc(x.title)}</button>`).join('')}</div>`}${m?`<div><h2 style="font-size:18px">${esc(m.title)}</h2><span class="small muted">${M?'Recording now':dayOf(m.at)+', '+clk(m.sec)}</span></div><div class="dscroll" id="mt">${m.lines.map(lineH).join('')||'<p class="muted" style="padding:0 8px">Listening. Lines appear here as people talk.</p>'}</div>${M?'':`<div class="acts"><button class="btn" data-a="copymeet" data-id="${m.id}">Copy transcript</button><button class="btn" data-a="meetnote" data-id="${m.id}">Save to Notes</button></div>`}`:'<div class="empty">No meetings yet.</div>'}`}
+ if(ptab==='Setup')h=`<div class="dscroll" style="padding:0 8px">${QUICK.map(([c,n])=>optH(c,Object.values(SET[c]).flat().find(x=>x.n===n))).join('')}</div><button class="btn" data-a="go" data-id="options">All settings</button>`;
+ if(barHidden()&&ptab!=='Setup')h+=`<button class="btn pri" data-a="dictate">${ic('mic')}Talk</button>`;
+ k.innerHTML=`<div class="dh"><button class="nm" data-a="rename" title="Change the name"><i class="mark" aria-hidden="true"><b style="height:35%"></b><b style="height:75%"></b><b style="height:100%"></b><b style="height:55%"></b><b style="height:25%"></b></i><span>${esc(S.name)}</span></button><div class="sp"></div><button class="tb" data-a="go" data-id="home">Full window</button><button class="tb" data-a="tuck">Tuck</button></div><div class="tabs">${Object.keys(PT).map(t=>`<button data-a="ptab" data-id="${t}" aria-pressed="${t===ptab}">${t}</button>`).join('')}</div><div class="dp">${h}</div>`;
+ clips(); const s=$('.dscroll'); if(s)s.scrollTop=M?s.scrollHeight:old;
+};
+
+/* ---------- shell ---------- */
+const V={home:[home,'Home','home'],notes:[notes,'Notes','note'],meetings:[meetings,'Meetings','meet'],options:[settings,'Settings','gear'],panel:[panel,'Back to panel','dock']};
+const navB=k=>`<button class="nav" data-a="go" data-id="${k}" ${view===k?'aria-current="page"':''} title="${V[k][1]}" aria-label="${V[k][1]}">${ic(V[k][2])}<span>${V[k][1]}</span></button>`;
+const theme=()=>{document.documentElement.style.setProperty('--blue',S.accent);document.querySelectorAll('#brand span,.dh .nm span').forEach(e=>e.textContent=S.name);document.title=S.name};
+const draw=()=>{const win=view!=='panel';document.body.className=win?'win':'';if(win){$('#dock').innerHTML='';$('#navs').innerHTML=['home','notes','meetings'].map(navB).join('');$('#navs2').innerHTML=navB('options')+navB('panel')}else main.innerHTML='';V[view][0]();$('#brand').setAttribute('aria-label',S.name+', change the name');theme();bar()};
+const go=v=>{view=V[v]?v:'panel';showEd=false;if(view==='panel')dest=ptab==='Notes'&&!slim?'note':'mail';if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);draw();main.scrollTop=0};
+
+/* ---------- talk bar and simulated dictation ---------- */
+let D=null;
+const barHidden=()=>get('Dictation/Show the talk bar')==='Only while recording'&&!D&&!M;
+const target=()=>view==='panel'?(dest==='note'&&ptab==='Notes'&&!slim&&curNote()?'note':'mail'):view==='notes'&&curNote()?'note':'none';
+const where=t=>t==='mail'?'Goes into New message':t==='note'?`Goes into ${curNote()?.title||'Untitled note'}`:'Saved to your transcripts';
+const keys=()=>String(get('Dictation/Dictate'));
+const WAVE='<div id="wave" aria-hidden="true">'+'<b></b>'.repeat(18)+'</div>';
+const bar=()=>{const b=$('#bar');b.hidden=barHidden();b.className=get('Dictation/Bar position')==='Top of screen'?'top':'';
+ b.innerHTML=D?`<button class="btn pri" data-a="finish">Done</button>${WAVE}<div id="cap" role="status"><div id="livetxt">Listening</div><div class="small muted">${esc(where(D.dest))}</div></div><span id="clock" class="num muted">0:00</span><button class="btn" data-a="cancel">Cancel</button>`
+ :M?`${WAVE}<div id="cap"><div class="live num" id="bclk">${clk(M.sec)}</div><div class="small muted" id="bline">${esc(M.lines.at(-1)?.[1]||'Listening')}</div></div><button class="btn" data-a="flag" aria-label="Mark this moment">${ic('flag')}<span>Mark</span></button><button class="btn" data-a="pausemeet" aria-label="${M.paused?'Resume':'Pause'}">${ic(M.paused?'play':'pause')}<span>${M.paused?'Resume':'Pause'}</span></button><button class="btn pri" data-a="endmeet">End</button>`
+ :`<button class="btn pri" data-a="dictate">Talk</button>${WAVE}<div id="cap"><div>Hold ${esc(keys())}, or press Talk</div><div class="small muted" id="dst">${esc(where(target()))}</div></div>${undo?'<button class="btn" data-a="undolast">Undo last</button>':''}<button class="btn" data-a="startmeet" aria-label="Start a meeting">${ic('meet')}<span>Start a meeting</span></button>`};
+const wave=on=>document.querySelectorAll('#wave b').forEach((b,i)=>b.style.transform=`scaleY(${on?.14+Math.random()*.86*Math.sin((i+1)/19*Math.PI):.13})`);
+const caret=e=>e?(e.dataset.used?e.selectionStart:e.value.length):null;
+const startD=()=>{if(D)return;if(M){toast('End the meeting first');return}const t=target();D={w:SAY[say++%SAY.length].split(' '),n:0,at:Date.now(),dest:t,id:S.sel,pos:caret(t==='mail'?$('#mail'):t==='note'?$('#body'):null)};if(view==='panel')panel();bar();$('#toast').hidden=true;
+ D.t=setInterval(()=>{const s=(Date.now()-D.at)/1000,n=Math.min(D.w.length,Math.floor((s-.5)*4.5)),c=$('#clock');if(!c)return;c.textContent=clk(s);wave(D.n<D.w.length);if(n>D.n){D.n=n;if(get('Dictation/Show words as I talk'))$('#livetxt').textContent=D.w.slice(Math.max(0,n-10),n).join(' ')}},110)};
+/* Puts text into the message or a note, and remembers it so "Undo last" can take it back out. */
+const put=(to,id,t,pos)=>{const n=to==='note'?S.notes.find(x=>x.id===id):null;if(to==='note'&&!n)return;const v=n?n.body:S.mail,p=Math.min(pos??v.length,v.length),a=v.slice(0,p),z=v.slice(p),x=(a&&!/\s$/.test(a)?' ':'')+t+(z&&!/^\s/.test(z)?' ':'');if(n){n.body=a+x+z;n.at=Date.now()}else{S.mail=a+x+z;$('#mail').value=S.mail}undo={to,id,x};return p+x.length};
+const stopD=keep=>{if(!D)return;clearInterval(D.t);const d=D,t=d.w.slice(0,d.n).join(' ');D=null;if(!keep||!t){draw();toast(keep?'Nothing heard yet':'Dictation canceled');return}
+ const end=d.dest==='none'?null:put(d.dest,d.id,t,d.pos);S.tx.unshift({id:uid(),at:Date.now(),app:d.dest==='mail'?'New message':d.dest==='note'?'Notes':'~',sec:Math.max(1,Math.round((Date.now()-d.at)/1000)),text:t});save();draw();
+ const e=d.dest==='mail'&&view==='panel'?$('#mail'):d.dest==='note'&&S.sel===d.id?$('#body'):null;if(e&&end!=null){e.dataset.used=1;e.focus();e.selectionStart=e.selectionEnd=end}};
+const mTick=line=>{const c=$('#mclk'),b=$('#bclk');if(c)c.textContent=clk(M.sec);if(b)b.textContent=clk(M.sec);wave(true);if(!line)return;const l=$('#bline');if(l)l.textContent=line;if(view==='meetings')meetings();else if(view==='panel'&&ptab==='Meetings'&&!slim)panel();const e=$('#mt');if(e)e.scrollTop=e.scrollHeight};
+
+const byId=id=>S.tx.find(x=>x.id===id);
+const A={
+ go, goto:c=>{cat=c;sq='';go('options')}, dictate:startD, finish:()=>stopD(true), cancel:()=>stopD(false),
+ ptab:t=>{ptab=t;slim=false;dest=t==='Notes'?'note':'mail';panel();bar()}, tuck:()=>{slim=true;dest='mail';panel();bar()}, untuck:()=>{slim=false;dest=ptab==='Notes'?'note':'mail';panel();bar()},
+ insert:id=>{put('mail',null,byId(id).text);save();bar();toast('Inserted in New message')}, dropnote:()=>{const n=curNote();if(!n.body.trim()){toast('This note is empty');return}put('mail',null,n.body);save();bar();toast('Inserted in New message')},
+ addnote:id=>{let n=curNote();if(!n){n={id:uid(),at:Date.now(),title:'',body:''};S.notes.unshift(n);S.sel=n.id}const v=n.body;n.body+=(v&&!v.endsWith('\n')?'\n\n':'')+byId(id).text;n.at=Date.now();save();toast('Added to '+(n.title||'Untitled note'),()=>{n.body=v})},
+ undolast:()=>{const u=undo;undo=null;const n=u.to==='note'?S.notes.find(x=>x.id===u.id):null,v=n?n.body:u.to==='mail'?S.mail:'',i=v.lastIndexOf(u.x);if(i<0){bar();toast("Can't undo, that text was edited since");return}const r=v.slice(0,i)+v.slice(i+u.x.length);if(n)n.body=r;else{S.mail=r;$('#mail').value=r}save();draw();toast('Took it back out. The transcript is still saved.')},
+ copy:id=>copy(byId(id).text), tonote:id=>{const x=byId(id);toNote(x.text.split(' ').slice(0,5).join(' ').replace(/[,.]$/,''),x.text)},
+ play:id=>toast(`Playing ${plural(byId(id).sec,'second')} of audio (simulated)`),
+ retry:id=>{const x=byId(id);toast('Transcribing again (simulated)');setTimeout(()=>{if(!x.text&&x.fix)x.text=x.fix;save();if(view==='home')draw();else clips();toast('Transcript is ready')},900)},
+ pin:id=>{const x=byId(id);x.pin=!x.pin;save();hist()}, expand:id=>{open[id]=!open[id];hist()}, filt:k=>{filt=k;draw()},
+ deltx:id=>remove('tx',id,'Transcript deleted'),
+ note:id=>{S.sel=id;showEd=true;dest='note';save();draw()}, back:()=>{showEd=false;draw()},
+ newnote:()=>{const n={id:uid(),at:Date.now(),title:'',body:''};S.notes.unshift(n);S.sel=n.id;nq='';showEd=true;dest='note';save();draw();$('#title').focus()},
+ delnote:id=>{showEd=false;remove('notes',id,'Note deleted')}, copynote:id=>{const n=S.notes.find(x=>x.id===id);copy((n.title?n.title+'\n\n':'')+n.body)},
+ meet:id=>{if(M)return;S.msel=id;showEd=true;draw()}, startmeet:()=>{if(M||D)return;ptab='Meetings';slim=false;dest='mail';startMeet()}, pausemeet:()=>{M.paused=!M.paused;draw();wave(false)},
+ flag:()=>{const l=M.lines.at(-1);if(l){l[2]=1;draw();const e=$('#mt');if(e)e.scrollTop=e.scrollHeight;toast('Marked')}else toast('Nothing to mark yet')},
+ endmeet:()=>{clearInterval(M.t);const {id,at,title,sec,lines}=M;M=null;S.meets.unshift({id,at,title,sec,lines});S.msel=id;showEd=true;save();draw();toast('Meeting saved')},
+ delmeet:id=>{showEd=false;remove('meets',id,'Meeting deleted')}, copymeet:id=>copy(mtext(S.meets.find(x=>x.id===id))), meetnote:id=>{const m=S.meets.find(x=>x.id===id);toNote(m.title,m.lines.map(l=>`[${clk(l[0])}] ${l[1]}`).join('\n'))},
+ cat:c=>{cat=c;sq='';$('#sq').value='';setBody()}, accent:c=>{S.accent=c;save();setBody();theme()},
+ setbtn:b=>{if(b==='Reset sample data'){const old=S;S=seed();undo=null;$('#mail').value=S.mail;save();draw();toast('Sample data reset',()=>{S=old;$('#mail').value=S.mail})}else if(b==='Copy version')copy('0.10.3 custom');else toast(`"${b}" isn't part of the prototype yet`)},
+ rename:()=>{$('#nm').value=S.name;$('#sugs').innerHTML=['Aside','Offhand','Saywell','Sidelong'].map(n=>`<button class="btn" data-a="sug" data-id="${n}">${n}</button>`).join('');$('#dlg').showModal();$('#nm').select()},
+ sug:n=>{$('#nm').value=n;$('#nm').focus()}, closedlg:()=>$('#dlg').close(), savename:()=>{S.name=$('#nm').value.trim()||'Aside';save();$('#dlg').close();draw()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id)});
+document.addEventListener('focusin',e=>{const i=e.target.id;if(i==='mail'||i==='body'){e.target.dataset.used=1;if(view==='panel'){dest=i==='mail'?'mail':'note';const d=$('#dst');if(d)d.textContent=where(target())}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){q=t.value;hist()}else if(t.id==='nq'){nq=t.value;noteList()}else if(t.id==='sq'){sq=t.value;setBody()}else if(t.id==='mail'){S.mail=t.value;save()}else if(t.id==='title'||t.id==='body')touch();else if(t.dataset.name!=null){S.name=t.value.trim()||'Aside';save();theme()}else if(t.dataset.set){S.set[t.dataset.set]=t.type==='checkbox'?t.checked:t.value;save();if(!D)bar();if(view==='panel'&&t.dataset.set==='App/Dock the panel')panel()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D)stopD(false);if(e.key==='Enter'&&e.target.id==='nm')A.savename()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==view)go(h)});
+view=V[location.hash.slice(1)]?location.hash.slice(1):'panel'; $('#mail').value=S.mail; draw();
+}
+</script>
+</body>
+</html>

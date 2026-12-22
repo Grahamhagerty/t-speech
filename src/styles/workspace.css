@@ -1,0 +1,154 @@
+/* Tokens for the custom shell (src/workspace), on top of theme.css. The two
+   accent tokens in theme.css are overridden at runtime with the user's
+   highlight color; see src/workspace/appearance.ts. */
+:root {
+  --color-side: #f4f4f6;
+  --color-panel: #ffffff;
+  --color-raised: #ececef;
+  --color-hover: #e3e3e8;
+  --color-accent-ink: color-mix(in srgb, var(--color-logo-primary) 62%, #000);
+  --color-on-accent: #07101f;
+}
+
+:root[data-theme="dark"] {
+  --color-side: #101012;
+  --color-panel: #151517;
+  --color-raised: #1d1d20;
+  --color-hover: #242428;
+  --color-accent-ink: color-mix(in srgb, var(--color-logo-primary) 62%, #fff);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-side: #101012;
+    --color-panel: #151517;
+    --color-raised: #1d1d20;
+    --color-hover: #242428;
+    --color-accent-ink: color-mix(in srgb, var(--color-logo-primary) 62%, #fff);
+  }
+}
+
+/* The side panel and its toolbar: a rounded bubble in a see-through window.
+   Clipped on the body so dialogs and messages keep its corners too. */
+:root[data-floating] {
+  background: transparent;
+}
+:root[data-floating] body {
+  clip-path: inset(0 round 18px);
+}
+:root[data-floating] :is(body, #root, #root > div) {
+  border-radius: 18px;
+}
+
+/* Settings rows in the side panel: the dropdowns are made for wider pages. */
+.ws-setup button.min-w-\[200px\] {
+  min-width: 0;
+  width: 144px;
+}
+
+/* Tailwind's component layer, so utilities on an element still win. */
+@layer components {
+  .ws-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: var(--color-raised);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms;
+  }
+  .ws-btn:hover {
+    background: var(--color-hover);
+  }
+  .ws-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .ws-btn-primary {
+    border-color: transparent;
+    background: var(--color-background-ui);
+    color: var(--color-on-accent);
+    font-weight: 600;
+  }
+  .ws-btn-primary:hover {
+    background: color-mix(in srgb, var(--color-background-ui) 84%, #fff);
+  }
+  .ws-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    color: var(--color-ink-3);
+    cursor: pointer;
+  }
+  .ws-icon:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+  .ws-icon[aria-pressed="true"] {
+    color: var(--color-logo-primary);
+  }
+  .ws-compact .ws-icon {
+    width: 28px;
+    height: 30px;
+  }
+  .ws-field {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: var(--color-panel);
+    font-size: 14px;
+  }
+  .ws-field::placeholder,
+  .ws-text::placeholder {
+    color: var(--color-ink-3);
+  }
+  .ws-text {
+    display: block;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: none;
+    resize: none;
+    user-select: text;
+  }
+  .ws-btn:focus-visible,
+  .ws-icon:focus-visible,
+  .ws-nav:focus-visible,
+  .ws-field:focus-visible {
+    outline: 2px solid var(--color-logo-primary);
+    outline-offset: 1px;
+  }
+  .ws-nav {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    border-radius: 9px;
+    color: var(--color-ink-2);
+    cursor: pointer;
+  }
+  .ws-nav:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+  .ws-nav[aria-current="page"],
+  .ws-nav[aria-pressed="true"] {
+    background: var(--color-raised);
+    color: var(--color-text);
+    font-weight: 500;
+  }
+  .ws-nav[aria-current="page"] svg {
+    color: var(--color-logo-primary);
+  }
+}
