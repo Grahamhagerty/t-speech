@@ -16,7 +16,6 @@
     "general": "일반",
     "models": "모델",
     "advanced": "고급",
-    "postProcessing": "후처리",
     "history": "히스토리",
     "debug": "디버그",
     "about": "정보"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "취소 단축키",
             "description": "현재 녹음을 취소하는 키보드 단축키입니다."
-          },
-          "transcribe_with_post_process": {
-            "name": "후처리 단축키",
-            "description": "선택 사항: 항상 AI 후처리를 적용하는 전용 단축키입니다."
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "단축키"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "제공자",
-          "description": "OpenAI 또는 Anthropic 호환 제공자를 선택하세요."
-        },
-        "apiFormat": {
-          "title": "API 형식",
-          "description": "사용자 정의 엔드포인트에서 예상하는 요청 형식입니다.",
-          "options": {
-            "openai": "OpenAI 호환 (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "이 기기에서는 Apple Intelligence를 사용할 수 없습니다. macOS Tahoe (26.0) 이상을 실행하고 시스템 설정에서 Apple Intelligence가 활성화된 Apple Silicon Mac이 필요합니다."
-        },
-        "baseUrl": {
-          "title": "기본 URL",
-          "description": "선택한 제공자의 API 기본 URL입니다. 사용자 정의 제공자만 편집할 수 있습니다.",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "API 키",
-          "description": "선택한 제공자의 API 키입니다.",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "모델",
-          "descriptionCustom": "사용자 정의 엔드포인트에서 예상하는 모델 식별자를 제공하세요.",
-          "descriptionDefault": "선택한 제공자가 제공하는 모델을 선택하세요.",
-          "placeholderWithOptions": "모델 검색 또는 선택",
-          "placeholderNoOptions": "모델 이름 입력",
-          "refreshModels": "모델 새로고침"
-        }
-      },
-      "prompts": {
-        "title": "프롬프트",
-        "selectedPrompt": {
-          "title": "선택된 프롬프트",
-          "description": "텍스트 변환을 개선하기 위한 템플릿을 선택하거나 새로 만드세요. 프롬프트 텍스트 내에서 ${output}를 사용하여 캡처된 텍스트를 참조하세요."
-        },
-        "noPrompts": "사용 가능한 프롬프트 없음",
-        "selectPrompt": "프롬프트 선택",
-        "createNew": "새 프롬프트 만들기",
-        "promptLabel": "프롬프트 레이블",
-        "promptLabelPlaceholder": "프롬프트 이름 입력",
-        "promptInstructions": "프롬프트 지시사항",
-        "promptInstructionsPlaceholder": "텍스트 변환 후 실행할 지시사항을 작성하세요. 예: 다음 텍스트의 문법과 명확성을 개선하세요: ${output}",
-        "promptTip": "팁: 프롬프트에서 변환된 텍스트를 삽입하려면 <code>${output}</code>을 사용하세요.",
-        "updatePrompt": "프롬프트 업데이트",
-        "deletePrompt": "프롬프트 삭제",
-        "createPrompt": "프롬프트 만들기",
-        "cancel": "취소",
-        "selectToEdit": "세부 정보를 보고 편집하려면 위에서 프롬프트를 선택하세요.",
-        "createFirst": "첫 번째 후처리 프롬프트를 만들려면 위의 '새 프롬프트 만들기'를 클릭하세요."
-      }
-    },
     "history": {
       "title": "히스토리",
       "openFolder": "녹음 폴더 열기",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "클램셸 마이크",
         "description": "노트북 덮개가 닫혀 있을 때 사용할 마이크"
-      },
-      "postProcessingToggle": {
-        "label": "후처리",
-        "description": "텍스트 변환 후 AI 기반 텍스트 개선 활성화"
       },
       "muteWhileRecording": {
         "label": "녹음 중 음소거",
@@ -954,10 +882,6 @@
     "pasteFailed": "활성 애플리케이션에 텍스트를 붙여넣을 수 없습니다.",
     "pasteBlockedElevatedTitle": "관리자 앱에는 붙여넣을 수 없음",
     "pasteBlockedElevated": "활성 애플리케이션이 관리자 권한으로 실행 중이어서 Handy가 붙여넣을 수 없습니다. 히스토리에서 받아쓰기 결과를 복사할 수 있습니다.",
-    "postProcessFailedTitle": "후처리 없이 붙여넣음",
-    "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 붙여넣었습니다.",
-    "filePostProcessFailedTitle": "후처리 없이 받아씀",
-    "filePostProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 저장했습니다.",
     "fileTranscriptionFailedTitle": "파일 음성 인식 실패",
     "transcriptionFailedTitle": "음성 인식 실패"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "텍스트로 변환 중...",
-    "processing": "처리 중...",
     "loadingModel": "모델 로딩 중..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "받아쓰기",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

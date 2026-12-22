@@ -47,16 +47,8 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.noModelSelectedTitle",
     explanation: (t) => t("errors.noModelSelected"),
   },
-  PostProcessFailed: {
-    title: "errors.postProcessFailedTitle",
-    explanation: (t) => t("errors.postProcessFailed"),
-  },
   FileTranscriptionFailed: {
     title: "errors.fileTranscriptionFailedTitle",
-  },
-  FilePostProcessFailed: {
-    title: "errors.filePostProcessFailedTitle",
-    explanation: (t) => t("errors.filePostProcessFailed"),
   },
 };
 

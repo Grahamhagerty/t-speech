@@ -16,7 +16,6 @@
     "general": "Genel",
     "models": "Modeller",
     "advanced": "Gelişmiş",
-    "postProcessing": "Son İşlem",
     "history": "Geçmiş",
     "debug": "Hata Ayıklama",
     "about": "Hakkında"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "İptal Kısayolu",
             "description": "Mevcut kaydı iptal etmek için klavye kısayolu."
-          },
-          "transcribe_with_post_process": {
-            "name": "Son İşlem Kısayolu",
-            "description": "İsteğe bağlı: Transkripsiyonunuza her zaman yapay zekâ ile son işlem uygulayan özel bir kısayol tuşu."
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "Kısayol Tuşu"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "Sağlayıcı",
-          "description": "OpenAI veya Anthropic uyumlu bir sağlayıcı seçin."
-        },
-        "apiFormat": {
-          "title": "API Biçimi",
-          "description": "Özel uç noktanızın beklediği istek biçimi.",
-          "options": {
-            "openai": "OpenAI Uyumlu (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "Apple Intelligence bu cihazda kullanılamıyor. macOS Tahoe (26.0) veya üzeri ve Sistem Ayarları'nda Apple Intelligence etkin olan bir Apple Silicon Mac gerektirir."
-        },
-        "baseUrl": {
-          "title": "Temel URL",
-          "description": "Seçili sağlayıcı için API temel URL'si. Yalnızca özel sağlayıcı düzenlenebilir.",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "API Anahtarı",
-          "description": "Seçili sağlayıcı için API anahtarı.",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "Model",
-          "descriptionCustom": "Özel uç noktanızın beklediği model tanımlayıcısını girin.",
-          "descriptionDefault": "Seçili sağlayıcının sunduğu bir modeli seçin.",
-          "placeholderWithOptions": "Model ara veya seç",
-          "placeholderNoOptions": "Model adı yazın",
-          "refreshModels": "Modelleri Yenile"
-        }
-      },
-      "prompts": {
-        "title": "Prompt",
-        "selectedPrompt": {
-          "title": "Seçili Prompt",
-          "description": "Transkripsiyonları iyileştirmek için bir şablon seçin veya yeni bir tane oluşturun. Yakalanan transkripte referans vermek için prompt metni içinde ${output} kullanın."
-        },
-        "noPrompts": "Kullanılabilir prompt yok",
-        "selectPrompt": "Prompt Seç",
-        "createNew": "Yeni Prompt Oluştur",
-        "promptLabel": "Prompt Etiketi",
-        "promptLabelPlaceholder": "Prompt adı girin",
-        "promptInstructions": "Prompt Talimatları",
-        "promptInstructionsPlaceholder": "Transkripsiyondan sonra çalıştırılacak talimatları yazın. Örnek: Aşağıdaki metnin dilbilgisini ve açıklığını iyileştir: ${output}",
-        "promptTip": "İpucu: Transkribe edilen metni promptunuza eklemek için <code>${output}</code> kullanın.",
-        "updatePrompt": "Promptu Güncelle",
-        "deletePrompt": "Promptu Sil",
-        "createPrompt": "Prompt Oluştur",
-        "cancel": "İptal",
-        "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
-        "createFirst": "İlk son işlem promptunuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın."
-      }
-    },
     "history": {
       "title": "Geçmiş",
       "openFolder": "Kayıtlar Klasörünü Aç",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "Kapalı Kapak Mikrofonu",
         "description": "Dizüstü bilgisayar kapağı kapalıyken kullanılacak mikrofon"
-      },
-      "postProcessingToggle": {
-        "label": "Son İşlem",
-        "description": "Transkripsiyon sonrası yapay zekâ destekli metin iyileştirmeyi etkinleştirir"
       },
       "muteWhileRecording": {
         "label": "Kayıt Sırasında Sessize Al",
@@ -954,10 +882,6 @@
     "pasteFailed": "Metin etkin uygulamaya yapıştırılamadı.",
     "pasteBlockedElevatedTitle": "Yapıştırma engellendi",
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden Handy içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
-    "postProcessFailedTitle": "Son işlem olmadan yapıştırıldı",
-    "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi yapıştırıldı.",
-    "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
-    "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
-    "processing": "İşleniyor...",
     "loadingModel": "Model yükleniyor..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "Metinler",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

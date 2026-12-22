@@ -4,5 +4,6 @@ pub mod history;
 pub mod model;
 pub mod model_capabilities;
 pub mod notes;
+pub mod projects;
 pub mod transcription;
 pub mod transcription_jobs;

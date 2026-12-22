@@ -16,7 +16,6 @@
     "general": "Generale",
     "models": "Modelli",
     "advanced": "Avanzate",
-    "postProcessing": "Post-Elaborazione",
     "history": "Cronologia",
     "debug": "Debug",
     "about": "Informazioni"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "Scorciatoia Annulla",
             "description": "La scorciatoia da tastiera per annullare la registrazione in corso."
-          },
-          "transcribe_with_post_process": {
-            "name": "Tasto di post-elaborazione",
-            "description": "Facoltativo: Un tasto di scelta rapida dedicato che applica sempre la post-elaborazione IA alla trascrizione."
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "Tasto di scelta rapida"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "Provider",
-          "description": "Seleziona un provider compatibile con OpenAI o Anthropic."
-        },
-        "apiFormat": {
-          "title": "Formato API",
-          "description": "Formato della richiesta previsto dal tuo endpoint personalizzato.",
-          "options": {
-            "openai": "Compatibile con OpenAI (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "Apple Intelligence non è disponibile su questo dispositivo. Necessita di un Mac con Apple Silicon e macOS Tahoe (26.0) o successivi con Apple Intelligence abilitata nelle Impostazioni di Sistema."
-        },
-        "baseUrl": {
-          "title": "URL Base",
-          "description": "URL di base per l'API del provider selezionato. Solo per i provider personalizzati.",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "Chiave API",
-          "description": "Chiave API per il provider selezionato.",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "Modello",
-          "descriptionCustom": "Fornisci l'identificatore del modello previsto dal tuo endpoint personalizzato.",
-          "descriptionDefault": "Scegli un modello reso disponibile dal provider selezionato.",
-          "placeholderWithOptions": "Cerca o scegli un modello",
-          "placeholderNoOptions": "Digita il nome di un modello",
-          "refreshModels": "Aggiorna modelli"
-        }
-      },
-      "prompts": {
-        "title": "Prompt",
-        "selectedPrompt": {
-          "title": "Prompt Selezionato",
-          "description": "Seleziona un template per migliorare le trascrizioni o creane uno nuovo. Usa ${output} nel prompt per fare riferimento alla trascrizione."
-        },
-        "noPrompts": "Nessun prompt disponibile",
-        "selectPrompt": "Scegli un prompt",
-        "createNew": "Crea un nuovo prompt",
-        "promptLabel": "Etichetta del Prompt",
-        "promptLabelPlaceholder": "Inserisci il nome del prompt",
-        "promptInstructions": "Istruzioni del Prompt",
-        "promptInstructionsPlaceholder": "Scrivi le istruzioni da eseguire dopo la trascrizione. Esempio: Migliora la grammatica e la chiarezza per il seguente testo: ${output}",
-        "promptTip": "Suggerimento: Usa <code>${output}</code> per inserire il testo trascritto nel tuo prompt.",
-        "updatePrompt": "Aggiorna Prompt",
-        "deletePrompt": "Elimina Prompt",
-        "createPrompt": "Crea Prompt",
-        "cancel": "Annulla",
-        "selectToEdit": "Scegli un prompt qui sopra per visualizzare o modificare i dettagli.",
-        "createFirst": "Clicca 'Crea un nuovo prompt' qui sopra per creare il tuo primo prompt di post-elaborazione."
-      }
-    },
     "history": {
       "title": "Cronologia",
       "openFolder": "Apri la cartella delle registrazioni",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "Microfono con coperchio chiuso",
         "description": "Microfono da usare quando il portatile è chiuso"
-      },
-      "postProcessingToggle": {
-        "label": "Post-Elaborazione",
-        "description": "Abilita il miglioramento della trascrizione con IA"
       },
       "muteWhileRecording": {
         "label": "Silenzia durante la registrazione",
@@ -954,10 +882,6 @@
     "pasteFailed": "Non è stato possibile incollare il testo nell'applicazione attiva.",
     "pasteBlockedElevatedTitle": "Impossibile incollare in app admin",
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi Handy non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
-    "postProcessFailedTitle": "Incollato senza post-elaborazione",
-    "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
-    "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
-    "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
     "transcriptionFailedTitle": "Trascrizione non riuscita"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "Trascrizione...",
-    "processing": "Elaborazione...",
     "loadingModel": "Caricamento del modello..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "Trascrizioni",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

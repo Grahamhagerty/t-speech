@@ -16,7 +16,6 @@
     "general": "Chung",
     "models": "Mô hình",
     "advanced": "Nâng cao",
-    "postProcessing": "Xử lý sau",
     "history": "Lịch sử",
     "debug": "Gỡ lỗi",
     "about": "Giới thiệu"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "Phím tắt hủy",
             "description": "Phím tắt để hủy bản ghi hiện tại."
-          },
-          "transcribe_with_post_process": {
-            "name": "Phím tắt xử lý sau",
-            "description": "Tùy chọn: Phím tắt chuyên dụng luôn áp dụng xử lý sau bằng AI cho bản chuyển đổi của bạn."
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "Phím tắt"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "Nhà cung cấp",
-          "description": "Chọn một nhà cung cấp tương thích OpenAI hoặc Anthropic."
-        },
-        "apiFormat": {
-          "title": "Định dạng API",
-          "description": "Định dạng yêu cầu mà điểm cuối tùy chỉnh của bạn cần.",
-          "options": {
-            "openai": "Tương thích OpenAI (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "Apple Intelligence không khả dụng trên thiết bị này. Yêu cầu Mac Apple Silicon chạy macOS Tahoe (26.0) trở lên với Apple Intelligence được bật trong Cài đặt Hệ thống."
-        },
-        "baseUrl": {
-          "title": "URL cơ sở",
-          "description": "URL cơ sở API cho nhà cung cấp đã chọn. Chỉ có thể chỉnh sửa nhà cung cấp tùy chỉnh.",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "Khóa API",
-          "description": "Khóa API cho nhà cung cấp đã chọn.",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "Mô hình",
-          "descriptionCustom": "Cung cấp định danh mô hình được yêu cầu bởi điểm cuối tùy chỉnh của bạn.",
-          "descriptionDefault": "Chọn một mô hình được cung cấp bởi nhà cung cấp đã chọn.",
-          "placeholderWithOptions": "Tìm kiếm hoặc chọn một mô hình",
-          "placeholderNoOptions": "Nhập tên mô hình",
-          "refreshModels": "Làm mới mô hình"
-        }
-      },
-      "prompts": {
-        "title": "Câu lệnh",
-        "selectedPrompt": {
-          "title": "Prompt đã chọn",
-          "description": "Chọn một mẫu để tinh chỉnh bản ghi hoặc tạo mới. Sử dụng ${output} trong văn bản prompt để tham chiếu bản ghi đã chụp."
-        },
-        "noPrompts": "Không có prompt nào",
-        "selectPrompt": "Chọn một prompt",
-        "createNew": "Tạo Prompt mới",
-        "promptLabel": "Nhãn Prompt",
-        "promptLabelPlaceholder": "Nhập tên prompt",
-        "promptInstructions": "Hướng dẫn Prompt",
-        "promptInstructionsPlaceholder": "Viết hướng dẫn để chạy sau khi chuyển đổi. Ví dụ: Cải thiện ngữ pháp và độ rõ ràng cho văn bản sau: ${output}",
-        "promptTip": "Mẹo: Sử dụng <code>${output}</code> để chèn văn bản đã chuyển đổi vào prompt của bạn.",
-        "updatePrompt": "Cập nhật Prompt",
-        "deletePrompt": "Xóa Prompt",
-        "createPrompt": "Tạo Prompt",
-        "cancel": "Hủy",
-        "selectToEdit": "Chọn một prompt ở trên để xem và chỉnh sửa chi tiết.",
-        "createFirst": "Nhấn 'Tạo Prompt mới' ở trên để tạo prompt xử lý sau đầu tiên của bạn."
-      }
-    },
     "history": {
       "title": "Lịch sử",
       "openFolder": "Mở thư mục ghi âm",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "Micrô chế độ gập",
         "description": "Micrô sử dụng khi nắp laptop được đóng"
-      },
-      "postProcessingToggle": {
-        "label": "Xử lý sau",
-        "description": "Bật tinh chỉnh văn bản bằng AI sau khi chuyển đổi"
       },
       "muteWhileRecording": {
         "label": "Tắt tiếng khi ghi âm",
@@ -954,10 +882,6 @@
     "pasteFailed": "Không thể dán văn bản vào ứng dụng đang hoạt động.",
     "pasteBlockedElevatedTitle": "Không thể dán vào ứng dụng admin",
     "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên Handy không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
-    "postProcessFailedTitle": "Đã dán không qua xử lý sau",
-    "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được dán nguyên trạng.",
-    "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
-    "filePostProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được lưu nguyên trạng.",
     "fileTranscriptionFailedTitle": "Phiên âm tệp thất bại",
     "transcriptionFailedTitle": "Phiên âm thất bại"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "Đang chuyển đổi...",
-    "processing": "Đang xử lý...",
     "loadingModel": "Đang tải mô hình..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "Bản chép lời",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

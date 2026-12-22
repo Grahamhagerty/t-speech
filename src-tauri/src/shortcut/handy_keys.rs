@@ -5,19 +5,19 @@
 //!
 //! ## Architecture
 //!
-//! The implementation uses a dedicated manager thread that owns the `HotkeyManager`:
+//! The implementation uses a dedicated manager thread that owns the `ShortcutMatcher`:
 //!
 //! ```text
 //! ┌─────────────────┐     commands      ┌──────────────────────┐
 //! │   Main Thread   │ ───────────────▶ │   Manager Thread     │
 //! │                 │   (via channel)   │                      │
-//! │ - register()    │                   │ - owns HotkeyManager │
+//! │ - register()    │                   │ - owns the matcher   │
 //! │ - unregister()  │                   │ - polls for events   │
 //! └─────────────────┘                   │ - dispatches actions │
 //!                                       └──────────────────────┘
 //! ```
 //!
-//! This design ensures thread-safety since `HotkeyManager` is only accessed
+//! This design ensures thread-safety since the matcher is only accessed
 //! from a single thread. Commands (register/unregister) are sent via an mpsc
 //! channel and responses are synchronously awaited.
 //!
@@ -27,20 +27,22 @@
 //! polled from a dedicated recording thread. Events are emitted to the frontend
 //! via Tauri's event system.
 
-use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
+use handy_keys::{Hotkey, KeyboardListener};
 use log::{debug, error, info};
 use serde::Serialize;
 use specta::Type;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::settings::{self, get_settings, ShortcutBinding};
 
 use super::handler::handle_shortcut_event;
+use super::matcher::ShortcutMatcher;
 
 /// Commands that can be sent to the hotkey manager thread
 enum ManagerCommand {
@@ -95,10 +97,12 @@ impl HandyKeysState {
         // Create the manager here rather than inside the thread so a startup
         // failure (e.g. missing Accessibility permission) reaches the caller,
         // which can then fall back to the Tauri implementation.
-        let manager = HotkeyManager::new_with_blocking()
-            .map_err(|e| format!("Failed to create HotkeyManager: {e}"))?;
+        let blocking = Arc::new(Mutex::new(HashSet::new()));
+        let listener = KeyboardListener::new_with_blocking(Arc::clone(&blocking))
+            .map_err(|e| format!("Failed to create the keyboard listener: {e}"))?;
+        let matcher = ShortcutMatcher::new(blocking);
         let thread_handle = thread::spawn(move || {
-            Self::manager_thread(cmd_rx, app_clone, manager);
+            Self::manager_thread(cmd_rx, app_clone, listener, matcher);
         });
 
         Ok(Self {
@@ -111,24 +115,33 @@ impl HandyKeysState {
         })
     }
 
-    /// The main manager thread - owns the HotkeyManager and processes commands
-    fn manager_thread(cmd_rx: Receiver<ManagerCommand>, app: AppHandle, manager: HotkeyManager) {
+    /// The main manager thread - owns the matcher and processes commands
+    fn manager_thread(
+        cmd_rx: Receiver<ManagerCommand>,
+        app: AppHandle,
+        listener: KeyboardListener,
+        mut matcher: ShortcutMatcher,
+    ) {
         info!("handy-keys manager thread started");
 
-        // Maps binding IDs to HotkeyIds and hotkey strings
-        let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
-        let mut hotkey_to_binding: HashMap<HotkeyId, (String, String)> = HashMap::new(); // (binding_id, hotkey_string)
+        // The hotkey string of each registered binding
+        let mut hotkey_strings: HashMap<String, String> = HashMap::new();
 
         loop {
-            // Check for hotkey events (non-blocking)
-            while let Some(event) = manager.try_recv() {
-                if let Some((binding_id, hotkey_string)) = hotkey_to_binding.get(&event.id) {
+            // Check for key events (non-blocking)
+            while let Some(key_event) = listener.try_recv() {
+                for event in matcher.process(&key_event, Instant::now()) {
+                    if event.opens_menu {
+                        prevent_modifier_menu();
+                    }
+                    let Some(hotkey_string) = hotkey_strings.get(&event.binding_id) else {
+                        continue;
+                    };
                     debug!(
-                        "handy-keys event: binding={}, hotkey={}, state={:?}",
-                        binding_id, hotkey_string, event.state
+                        "handy-keys event: binding={}, hotkey={}, pressed={}",
+                        event.binding_id, hotkey_string, event.is_pressed
                     );
-                    let is_pressed = event.state == HotkeyState::Pressed;
-                    handle_shortcut_event(&app, binding_id, hotkey_string, is_pressed);
+                    handle_shortcut_event(&app, &event.binding_id, hotkey_string, event.is_pressed);
                 }
             }
 
@@ -140,26 +153,20 @@ impl HandyKeysState {
                         hotkey_string,
                         response,
                     } => {
-                        let result = Self::do_register(
-                            &manager,
-                            &mut binding_to_hotkey,
-                            &mut hotkey_to_binding,
-                            &binding_id,
-                            &hotkey_string,
-                        );
+                        let result = Self::do_register(&mut matcher, &binding_id, &hotkey_string);
+                        if result.is_ok() {
+                            hotkey_strings.insert(binding_id, hotkey_string);
+                        }
                         let _ = response.send(result);
                     }
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
                     } => {
-                        let result = Self::do_unregister(
-                            &manager,
-                            &mut binding_to_hotkey,
-                            &mut hotkey_to_binding,
-                            &binding_id,
-                        );
-                        let _ = response.send(result);
+                        matcher.unregister(&binding_id);
+                        hotkey_strings.remove(&binding_id);
+                        debug!("Unregistered handy-keys shortcut: {}", binding_id);
+                        let _ = response.send(Ok(()));
                     }
                     ManagerCommand::Shutdown => {
                         info!("handy-keys manager thread shutting down");
@@ -181,9 +188,7 @@ impl HandyKeysState {
 
     /// Register a hotkey
     fn do_register(
-        manager: &HotkeyManager,
-        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, (String, String)>,
+        matcher: &mut ShortcutMatcher,
         binding_id: &str,
         hotkey_string: &str,
     ) -> Result<(), String> {
@@ -191,34 +196,14 @@ impl HandyKeysState {
             .parse()
             .map_err(|e| format!("Failed to parse hotkey '{}': {}", hotkey_string, e))?;
 
-        let id = manager
-            .register(hotkey)
+        matcher
+            .register(binding_id, hotkey)
             .map_err(|e| format!("Failed to register hotkey: {}", e))?;
-
-        binding_to_hotkey.insert(binding_id.to_string(), id);
-        hotkey_to_binding.insert(id, (binding_id.to_string(), hotkey_string.to_string()));
 
         debug!(
             "Registered handy-keys shortcut: {} -> {:?}",
             binding_id, hotkey
         );
-        Ok(())
-    }
-
-    /// Unregister a hotkey
-    fn do_unregister(
-        manager: &HotkeyManager,
-        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, (String, String)>,
-        binding_id: &str,
-    ) -> Result<(), String> {
-        if let Some(id) = binding_to_hotkey.remove(binding_id) {
-            manager
-                .unregister(id)
-                .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;
-            hotkey_to_binding.remove(&id);
-            debug!("Unregistered handy-keys shortcut: {}", binding_id);
-        }
         Ok(())
     }
 
@@ -375,6 +360,38 @@ impl Drop for HandyKeysState {
     }
 }
 
+/// Keeps Windows from opening the Start menu or a menu bar when Win or Alt is
+/// let go, by pressing a key that does nothing while it's held. handy-keys does
+/// the same, with the same unassigned key, for the keys it hides.
+#[cfg(target_os = "windows")]
+fn prevent_modifier_menu() {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+        VIRTUAL_KEY,
+    };
+
+    const UNASSIGNED_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+    let input = |flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: UNASSIGNED_KEY,
+                dwFlags: flags,
+                ..Default::default()
+            },
+        },
+    };
+    let inputs = [input(KEYBD_EVENT_FLAGS(0)), input(KEYEVENTF_KEYUP)];
+    // SAFETY: `inputs` is a valid array of keyboard inputs for the whole call.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        debug!("Could not keep Windows from opening a menu");
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn prevent_modifier_menu() {}
+
 /// Convert handy-keys Modifiers to a list of strings
 fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     let mut result = Vec::new();
@@ -429,11 +446,6 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
         if id == "cancel" {
             continue;
         }
-        // Skip post-processing shortcut when the feature is disabled
-        if id == "transcribe_with_post_process" && !user_settings.post_process_enabled {
-            continue;
-        }
-
         let binding = user_settings
             .bindings
             .get(&id)

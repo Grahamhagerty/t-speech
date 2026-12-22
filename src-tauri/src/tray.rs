@@ -1044,6 +1044,7 @@ mod tests {
             post_process_prompt: None,
             post_process_requested: false,
             source_name: None,
+            project_id: None,
             app_name: None,
             language: None,
             language_source: None,

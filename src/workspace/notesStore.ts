@@ -3,6 +3,7 @@ import { commands, type Note } from "@/bindings";
 import i18n from "@/i18n";
 import { notify } from "@/stores/noticeStore";
 import { flash, UNDO_MS } from "./flash";
+import { useProjects } from "./projectsStore";
 
 const SAVE_DELAY_MS = 400;
 
@@ -11,9 +12,19 @@ interface NotesStore {
   selectedId: number | null;
   initialized: boolean;
   initialize: () => Promise<void>;
-  select: (id: number) => void;
-  create: (title?: string, body?: string) => Promise<Note | null>;
+  select: (id: number | null) => void;
+  /**
+   * Goes in the open project unless another is given. A blank note already
+   * there is used instead of adding a second one.
+   */
+  create: (
+    title?: string,
+    body?: string,
+    projectId?: number | null,
+  ) => Promise<Note | null>;
   edit: (id: number, change: Partial<Pick<Note, "title" | "body">>) => void;
+  setProject: (id: number, projectId: number | null) => void;
+  releaseProject: (projectId: number) => void;
   remove: (note: Note) => void;
 }
 
@@ -63,8 +74,23 @@ export const useNotes = create<NotesStore>()((set, get) => ({
 
   select: (selectedId) => set({ selectedId }),
 
-  create: async (title = "", body = "") => {
-    const result = await commands.createNote(title, body);
+  create: async (
+    title = "",
+    body = "",
+    projectId = useProjects.getState().activeId,
+  ) => {
+    const blank =
+      !title.trim() && !body.trim()
+        ? get().notes.find(
+            (n) =>
+              n.project_id === projectId && !n.title.trim() && !n.body.trim(),
+          )
+        : undefined;
+    if (blank) {
+      set({ selectedId: blank.id });
+      return blank;
+    }
+    const result = await commands.createNote(title, body, projectId);
     if (result.status === "error") {
       failed("create", result.error);
       return null;
@@ -87,6 +113,17 @@ export const useNotes = create<NotesStore>()((set, get) => ({
       setTimeout(() => void save(id), SAVE_DELAY_MS),
     );
   },
+
+  setProject: (id, project_id) =>
+    set(({ notes }) => ({
+      notes: notes.map((n) => (n.id === id ? { ...n, project_id } : n)),
+    })),
+  releaseProject: (projectId) =>
+    set(({ notes }) => ({
+      notes: notes.map((n) =>
+        n.project_id === projectId ? { ...n, project_id: null } : n,
+      ),
+    })),
 
   remove: (note) => {
     void save(note.id);
@@ -138,13 +175,18 @@ export const addToOpenNote = async (text: string) => {
   );
 };
 
-/** Keeps a transcript as a new note titled with its first words. */
-export const saveAsNote = async (text: string) => {
+/**
+ * Keeps a transcript as a new note titled with its first words, in the
+ * transcript's project when it has one.
+ */
+export const saveAsNote = async (text: string, projectId: number | null) => {
   const title = text
     .split(/\s+/)
     .slice(0, 5)
     .join(" ")
     .replace(/[.,;:!?]+$/, "");
-  const created = await useNotes.getState().create(title, text);
+  const created = await useNotes
+    .getState()
+    .create(title, text, projectId ?? undefined);
   if (created) flash(i18n.t("workspace.notes.saved"));
 };

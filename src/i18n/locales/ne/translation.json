@@ -16,7 +16,6 @@
     "general": "सामान्य",
     "models": "मोडेलहरू",
     "advanced": "उन्नत",
-    "postProcessing": "पोस्ट प्रोसेस",
     "history": "हिस्ट्री",
     "debug": "डिबग",
     "about": "बारेमा"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "रद्द सर्टकट",
             "description": "हालको रेकर्डिङ रद्द गर्ने किबोर्ड सर्टकट।"
-          },
-          "transcribe_with_post_process": {
-            "name": "पोस्ट-प्रोसेसिङ हटकी",
-            "description": "वैकल्पिक: तपाईंको ट्रान्सक्रिप्सनमा सधैँ AI पोस्ट-प्रोसेसिङ लागू गर्ने छुट्टै हटकी।"
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "हटकी"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "प्रदायक",
-          "description": "OpenAI-अनुकूल वा Anthropic-अनुकूल प्रदायक चयन गर्नुहोस्।"
-        },
-        "apiFormat": {
-          "title": "API ढाँचा",
-          "description": "तपाईंको कस्टम इन्डपोइन्टले अपेक्षा गर्ने अनुरोध ढाँचा।",
-          "options": {
-            "openai": "OpenAI अनुकूल (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "यो डिभाइसमा Apple Intelligence उपलब्ध छैन। macOS Tahoe (26.0) वा पछिको संस्करण चलिरहेको र System Settings मा Apple Intelligence सक्षम गरिएको Apple Silicon Mac आवश्यक छ।"
-        },
-        "baseUrl": {
-          "title": "आधार URL",
-          "description": "चयन गरिएको प्रदायकका लागि API आधार URL। कस्टम प्रदायक मात्र सम्पादन गर्न सकिन्छ।",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "API कुञ्जी",
-          "description": "चयन गरिएको प्रदायकका लागि API कुञ्जी।",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "मोडेल",
-          "descriptionCustom": "तपाईंको कस्टम इन्डपोइन्टले अपेक्षा गर्ने मोडेल पहिचानकर्ता दिनुहोस्।",
-          "descriptionDefault": "चयन गरिएको प्रदायकले उपलब्ध गराएको मोडेल छान्नुहोस्।",
-          "placeholderWithOptions": "मोडेल खोज्नुहोस् वा चयन गर्नुहोस्",
-          "placeholderNoOptions": "मोडेलको नाम टाइप गर्नुहोस्",
-          "refreshModels": "मोडेलहरू रिफ्रेस गर्नुहोस्"
-        }
-      },
-      "prompts": {
-        "title": "प्रम्प्ट",
-        "selectedPrompt": {
-          "title": "चयन गरिएको प्रम्प्ट",
-          "description": "ट्रान्सक्रिप्सन परिष्कृत गर्न टेम्प्लेट चयन गर्नुहोस् वा नयाँ बनाउनुहोस्। क्याप्चर गरिएको ट्रान्सक्रिप्ट उल्लेख गर्न प्रम्प्ट टेक्स्टभित्र ${output} प्रयोग गर्नुहोस्।"
-        },
-        "noPrompts": "कुनै प्रम्प्ट उपलब्ध छैन",
-        "selectPrompt": "प्रम्प्ट चयन गर्नुहोस्",
-        "createNew": "नयाँ प्रम्प्ट बनाउनुहोस्",
-        "promptLabel": "प्रम्प्ट लेबल",
-        "promptLabelPlaceholder": "प्रम्प्टको नाम लेख्नुहोस्",
-        "promptInstructions": "प्रम्प्ट निर्देशनहरू",
-        "promptInstructionsPlaceholder": "ट्रान्सक्रिप्सनपछि चलाउने निर्देशनहरू लेख्नुहोस्। उदाहरण: निम्न टेक्स्टको व्याकरण र स्पष्टता सुधार गर्नुहोस्: ${output}",
-        "promptTip": "सुझाव: प्रम्प्टमा ट्रान्सक्राइब गरिएको टेक्स्ट घुसाउन <code>${output}</code> प्रयोग गर्नुहोस्।",
-        "updatePrompt": "प्रम्प्ट अपडेट गर्नुहोस्",
-        "deletePrompt": "प्रम्प्ट मेटाउनुहोस्",
-        "createPrompt": "प्रम्प्ट बनाउनुहोस्",
-        "cancel": "रद्द गर्नुहोस्",
-        "selectToEdit": "विवरण हेर्न र सम्पादन गर्न माथिबाट प्रम्प्ट चयन गर्नुहोस्।",
-        "createFirst": "आफ्नो पहिलो पोस्ट-प्रोसेसिङ प्रम्प्ट बनाउन माथिको 'नयाँ प्रम्प्ट बनाउनुहोस्' क्लिक गर्नुहोस्।"
-      }
-    },
     "history": {
       "title": "हिस्ट्री",
       "openFolder": "रेकर्डिङ फोल्डर खोल्नुहोस्",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "क्ल्यामशेल माइक्रोफोन",
         "description": "ल्यापटपको ढकनी बन्द हुँदा प्रयोग गर्ने माइक्रोफोन"
-      },
-      "postProcessingToggle": {
-        "label": "पोस्ट प्रोसेसिङ",
-        "description": "ट्रान्सक्रिप्सनपछि AI-आधारित टेक्स्ट परिष्करण अन गर्नुहोस्"
       },
       "muteWhileRecording": {
         "label": "रेकर्डिङ गर्दा म्युट गर्नुहोस्",
@@ -954,10 +882,6 @@
     "pasteFailed": "सक्रिय एपमा टेक्स्ट पेस्ट गर्न सकिएन।",
     "pasteBlockedElevatedTitle": "एडमिन एपमा पेस्ट गर्न सकिँदैन",
     "pasteBlockedElevated": "सक्रिय एप प्रशासकको रूपमा चलिरहेको छ, त्यसैले Handy ले त्यसमा पेस्ट गर्न सक्दैन। तपाईं हिस्ट्रीबाट ट्रान्सक्रिप्ट कपी गर्न सक्नुहुन्छ।",
-    "postProcessFailedTitle": "पोस्ट प्रोसेस बिना पेस्ट गरियो",
-    "postProcessFailed": "पोस्ट प्रोसेस पूरा भएन, त्यसैले ट्रान्सक्रिप्ट जस्तो थियो त्यस्तै पेस्ट गरियो।",
-    "filePostProcessFailedTitle": "पोस्ट प्रोसेस बिना ट्रान्सक्राइब गरियो",
-    "filePostProcessFailed": "पोस्ट प्रोसेस पूरा भएन, त्यसैले ट्रान्सक्रिप्ट जस्तो थियो त्यस्तै सुरक्षित गरियो।",
     "fileTranscriptionFailedTitle": "फाइल ट्रान्सक्रिप्सन गर्न सकिएन",
     "transcriptionFailedTitle": "ट्रान्सक्रिप्सन गर्न सकिएन"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "ट्रान्सक्राइब गरिँदैछ...",
-    "processing": "प्रशोधन गरिँदैछ...",
     "loadingModel": "मोडेल लोड गरिँदैछ..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "Transcripts",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

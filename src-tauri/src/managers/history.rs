@@ -7,10 +7,12 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::fs;
 use std::path::PathBuf;
-use tauri::AppHandle;
+use std::sync::Arc;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::language_detection::{LanguageDecision, LanguageSource};
+use crate::managers::projects::ProjectsManager;
 
 /// Database migrations for transcription history.
 /// Each migration is applied in order. The library tracks which migrations
@@ -37,12 +39,18 @@ static MIGRATIONS: &[M] = &[
 
 /// Nullable columns added outside [`MIGRATIONS`]; see
 /// [`HistoryManager::apply_migrations`].
-const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source", "app_name"];
+const ADDED_COLUMNS: &[(&str, &str)] = &[
+    ("source_name", "TEXT"),
+    ("language", "TEXT"),
+    ("language_source", "TEXT"),
+    ("app_name", "TEXT"),
+    ("project_id", "INTEGER"),
+];
 
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
     post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
-    language_source, app_name";
+    language_source, app_name, project_id";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -83,6 +91,8 @@ pub struct HistoryEntry {
     pub language_source: Option<LanguageSource>,
     /// The app the text went to, when known; `~` is this app itself.
     pub app_name: Option<String>,
+    /// The project it's filed in. Retention never removes a filed entry.
+    pub project_id: Option<i64>,
 }
 
 pub struct HistoryManager {
@@ -175,10 +185,10 @@ impl HistoryManager {
 
         // Not a migration: a higher user_version makes released builds refuse
         // the database, while an extra nullable column is invisible to them.
-        for column in ADDED_COLUMNS {
+        for (column, kind) in ADDED_COLUMNS {
             if !Self::has_column(conn, column)? {
                 conn.execute(
-                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
+                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} {kind}"),
                     [],
                 )?;
                 info!("Added the {column} column to transcription history");
@@ -275,6 +285,7 @@ impl HistoryManager {
                 .as_deref()
                 .and_then(LanguageSource::parse),
             app_name: row.get("app_name")?,
+            project_id: row.get("project_id")?,
         })
     }
 
@@ -294,6 +305,7 @@ impl HistoryManager {
         post_process_prompt: Option<String>,
         language: Option<LanguageDecision>,
         app_name: Option<String>,
+        project_id: Option<i64>,
     ) -> Result<HistoryEntry> {
         let (language, language_source) = split_language(language);
         let entry = self.insert_entry(HistoryEntry {
@@ -310,6 +322,7 @@ impl HistoryManager {
             language,
             language_source,
             app_name,
+            project_id,
         })?;
 
         self.cleanup_old_entries()?;
@@ -335,7 +348,47 @@ impl HistoryManager {
             language: None,
             language_source: None,
             app_name: None,
+            project_id: self.active_project(),
         })
+    }
+
+    /// The project new entries go to. Failing to read it only leaves the entry
+    /// unfiled.
+    pub fn active_project(&self) -> Option<i64> {
+        let projects = self.app_handle.try_state::<Arc<ProjectsManager>>()?;
+        projects.active().unwrap_or_else(|e| {
+            error!("Failed to read the active project: {e}");
+            None
+        })
+    }
+
+    /// Files an entry in a project, or takes it out of the one it's in.
+    pub fn set_project(&self, id: i64, project_id: Option<i64>) -> Result<()> {
+        let updated = self.get_connection()?.execute(
+            "UPDATE transcription_history SET project_id = ?1 WHERE id = ?2",
+            params![project_id, id],
+        )?;
+        if updated == 0 {
+            return Err(anyhow!("History entry {} not found", id));
+        }
+        Ok(())
+    }
+
+    /// Takes every entry out of a deleted project. When old entries are being
+    /// cleaned up they are pinned too, since the project was protecting them.
+    pub fn release_project(&self, project_id: i64) -> Result<()> {
+        let pin = crate::settings::get_recording_retention_period(&self.app_handle)
+            != crate::settings::RecordingRetentionPeriod::Never;
+        Self::release_project_with_conn(&self.get_connection()?, project_id, pin)
+    }
+
+    fn release_project_with_conn(conn: &Connection, project_id: i64, pin: bool) -> Result<()> {
+        conn.execute(
+            "UPDATE transcription_history SET project_id = NULL, saved = saved OR ?2
+             WHERE project_id = ?1",
+            params![project_id, pin],
+        )?;
+        Ok(())
     }
 
     /// Insert `entry`, filling in its id and title, and announce it.
@@ -356,8 +409,9 @@ impl HistoryManager {
                 source_name,
                 language,
                 language_source,
-                app_name
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                app_name,
+                project_id
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 &entry.file_name,
                 entry.timestamp,
@@ -371,6 +425,7 @@ impl HistoryManager {
                 &entry.language,
                 entry.language_source.map(LanguageSource::as_str),
                 &entry.app_name,
+                entry.project_id,
             ],
         )?;
         entry.id = conn.last_insert_rowid();
@@ -491,23 +546,24 @@ impl HistoryManager {
         Ok(deleted_count)
     }
 
-    fn cleanup_by_count(&self, limit: usize) -> Result<()> {
-        let conn = self.get_connection()?;
-
-        // Unsaved dictations, newest first. Transcribed files are only ever
-        // deleted explicitly, and don't count toward the limit.
+    /// The entries retention may delete, newest first: dictations that are
+    /// neither pinned nor in a project. Transcribed files are only ever deleted
+    /// explicitly, and don't count toward the limit.
+    fn expendable(conn: &Connection, before: Option<i64>) -> Result<Vec<(i64, String)>> {
         let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL ORDER BY timestamp DESC"
+            "SELECT id, file_name FROM transcription_history
+             WHERE saved = 0 AND source_name IS NULL AND project_id IS NULL
+               AND (?1 IS NULL OR timestamp < ?1)
+             ORDER BY timestamp DESC",
         )?;
+        let entries = stmt
+            .query_map([before], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(entries)
+    }
 
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
-
-        let mut entries: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries.push(row?);
-        }
+    fn cleanup_by_count(&self, limit: usize) -> Result<()> {
+        let entries = Self::expendable(&self.get_connection()?, None)?;
 
         if entries.len() > limit {
             let entries_to_delete = &entries[limit..];
@@ -525,8 +581,6 @@ impl HistoryManager {
         &self,
         retention_period: crate::settings::RecordingRetentionPeriod,
     ) -> Result<()> {
-        let conn = self.get_connection()?;
-
         // Calculate cutoff timestamp (current time minus retention period)
         let now = Utc::now().timestamp();
         let cutoff_timestamp = match retention_period {
@@ -536,21 +590,7 @@ impl HistoryManager {
             _ => unreachable!("Should not reach here"),
         };
 
-        // Unsaved dictations older than the cutoff; transcribed files are only
-        // ever deleted explicitly.
-        let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND source_name IS NULL AND timestamp < ?1",
-        )?;
-
-        let rows = stmt.query_map(params![cutoff_timestamp], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
-
-        let mut entries_to_delete: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries_to_delete.push(row?);
-        }
-
+        let entries_to_delete = Self::expendable(&self.get_connection()?, Some(cutoff_timestamp))?;
         let deleted_count = self.delete_entries_and_files(&entries_to_delete)?;
 
         if deleted_count > 0 {
@@ -760,7 +800,8 @@ mod tests {
                 source_name TEXT,
                 language TEXT,
                 language_source TEXT,
-                app_name TEXT
+                app_name TEXT,
+                project_id INTEGER
             );",
         )
         .expect("create transcription_history table");
@@ -802,7 +843,7 @@ mod tests {
     fn migrating_adds_columns_without_raising_the_version() {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
         HistoryManager::apply_migrations(&mut conn).expect("migrate");
-        for column in ADDED_COLUMNS {
+        for (column, _) in ADDED_COLUMNS {
             assert!(HistoryManager::has_column(&conn, column).expect("read table info"));
         }
         assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);
@@ -850,6 +891,42 @@ mod tests {
         assert_eq!(entry.language.as_deref(), Some("de"));
         assert_eq!(entry.language_source, Some(LanguageSource::Detected));
         assert_eq!(latest("from_the_future").language_source, None);
+    }
+
+    #[test]
+    fn retention_leaves_projects_alone() {
+        let conn = setup_conn();
+        for timestamp in [100, 200, 300] {
+            insert_entry(&conn, timestamp, "text", None);
+        }
+        conn.execute(
+            "UPDATE transcription_history SET project_id = 7 WHERE timestamp = 100",
+            [],
+        )
+        .expect("file an entry");
+        let ids = |before| {
+            HistoryManager::expendable(&conn, before)
+                .expect("read entries")
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(None), [3, 2]);
+        assert_eq!(ids(Some(250)), [2]);
+
+        // What a deleted project held stays kept.
+        HistoryManager::release_project_with_conn(&conn, 7, true).expect("release");
+        assert_eq!(ids(None), [3, 2]);
+        let entry = HistoryManager::get_latest_entry_with_conn(&conn);
+        assert!(!entry.unwrap().unwrap().saved);
+        let (saved, project): (bool, Option<i64>) = conn
+            .query_row(
+                "SELECT saved, project_id FROM transcription_history WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("read entry");
+        assert!(saved && project.is_none());
     }
 
     #[test]

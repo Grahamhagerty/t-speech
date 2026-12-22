@@ -1,17 +1,18 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, FilePlus, NotebookPen, RotateCcw } from "lucide-react";
+import { Copy, Folder, NotebookPen, RotateCcw } from "lucide-react";
 import { commands } from "@/bindings";
-import { pickAndTranscribeFiles } from "@/components/settings/history/transcribeFiles";
 import { useSettings } from "@/hooks/useSettings";
 import { useModelStore } from "@/stores/modelStore";
-import { notify } from "@/stores/noticeStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useAppearance } from "./appearance";
 import { TalkButton, useDictationKeys } from "./dictation";
 import { saveAsNote } from "./notesStore";
+import { ProjectTag } from "./Projects";
+import { useProjects } from "./projectsStore";
 import {
   copyText,
+  FileButton,
   TranscriptList,
   TranscriptTools,
   useDates,
@@ -46,6 +47,7 @@ export const HomePage: React.FC = () => {
   const entries = useTranscripts((s) => s.entries);
   const appName = useAppearance((s) => s.appName);
   const openSettings = useViewStore((s) => s.openSettings);
+  const setTarget = useProjects((s) => s.setTarget);
   const keys = useDictationKeys();
 
   const latest = entries[0];
@@ -64,25 +66,13 @@ export const HomePage: React.FC = () => {
   const microphone = getSetting("selected_microphone");
   const modelName = models.find((model) => model.id === currentModel)?.name;
 
-  const addFile = async () => {
-    try {
-      await pickAndTranscribeFiles();
-    } catch (error) {
-      console.error("Failed to pick a file to transcribe:", error);
-      notify({ title: t("settings.history.transcribeFailed") });
-    }
-  };
-
   return (
     <div className="mx-auto max-w-[920px] px-8 pb-12 pt-7">
       <header className="flex items-center gap-2.5">
         <h1 className="flex-1 text-title font-semibold tracking-tight">
           {t("workspace.nav.home")}
         </h1>
-        <button type="button" className="ws-btn" onClick={addFile}>
-          <FilePlus size={16} aria-hidden="true" />
-          {t("workspace.home.file")}
-        </button>
+        <FileButton />
         <TalkButton />
       </header>
       <div className="mb-6 mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-3">
@@ -105,7 +95,7 @@ export const HomePage: React.FC = () => {
 
       {latest && !busy && latestText && (
         <section className="rounded-panel border border-line bg-panel px-5 pb-4 pt-5">
-          <div className="flex justify-between gap-4 text-small text-ink-3">
+          <div className="flex items-center gap-3 text-small text-ink-3">
             <h2 className="truncate font-normal">
               {[
                 t("workspace.home.latest"),
@@ -116,8 +106,9 @@ export const HomePage: React.FC = () => {
                 .filter(Boolean)
                 .join(", ")}
             </h2>
+            <ProjectTag id={latest.project_id} />
             {words > 0 && (
-              <span className="shrink-0">
+              <span className="ms-auto shrink-0">
                 {t("workspace.home.words", { n: words.toLocaleString() })}
               </span>
             )}
@@ -137,10 +128,18 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               className="ws-btn"
-              onClick={() => void saveAsNote(latestText)}
+              onClick={() => void saveAsNote(latestText, latest.project_id)}
             >
               <NotebookPen size={16} aria-hidden="true" />
               {t("workspace.transcripts.saveAsNote")}
+            </button>
+            <button
+              type="button"
+              className="ws-btn"
+              onClick={() => setTarget({ kind: "entry", item: latest })}
+            >
+              <Folder size={16} aria-hidden="true" />
+              {t("workspace.projects.move")}
             </button>
             <button
               type="button"

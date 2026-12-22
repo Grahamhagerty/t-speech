@@ -6,10 +6,11 @@ Speech-to-text that stays beside whatever you're working in. Press a shortcut, s
 
 ## What it does
 
-- **Dictate anywhere** with a global shortcut
-- **A small floating panel** with your recent clips and notes. Move it, resize it, or collapse it to a toolbar
+- **Dictate anywhere** with a global shortcut you can change
+- **A small floating panel** with your recent transcripts and notes. Move it, resize it, or collapse it to a toolbar
 - **Find past transcripts**: search, pin, copy, transcribe again, or insert one into the app you were in
 - **Notes** you can type or dictate into
+- **Projects** that keep transcripts and notes together. While one is open, new transcripts are added to it
 - **Make it yours**: rename the app and pick its highlight color
 
 ## Download for Windows
@@ -25,7 +26,7 @@ Found a problem or have an idea? [Open an issue](https://github.com/Grahamhagert
 
 ## Your data
 
-Recordings, transcripts, notes and settings are kept in `%APPDATA%\local.handy.custom`. Choose how long to keep transcripts in **Settings > History**. If you turn on AI cleanup with an online provider, transcript text is sent to that provider.
+Recordings, transcripts, notes and settings are kept in `%APPDATA%\local.handy.custom`. Choose how long to keep transcripts in **Settings > History**. Nothing you say is sent to an outside AI service.
 
 ## Build it yourself
 

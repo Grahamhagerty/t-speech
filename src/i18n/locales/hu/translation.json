@@ -16,7 +16,6 @@
     "general": "Általános",
     "models": "Modellek",
     "advanced": "Speciális",
-    "postProcessing": "Utófeldolgozás",
     "history": "Előzmények",
     "debug": "Hibakeresés",
     "about": "Névjegy"
@@ -344,10 +343,6 @@
           "cancel": {
             "name": "Megszakítás billentyűparancsa",
             "description": "Billentyűparancs az aktuális felvétel megszakításához."
-          },
-          "transcribe_with_post_process": {
-            "name": "Utófeldolgozás billentyűparancsa",
-            "description": "Opcionális: külön billentyűparancs, amely az átiratra mindig AI-alapú utófeldolgozást alkalmaz."
           }
         },
         "errors": {
@@ -629,69 +624,6 @@
         }
       }
     },
-    "postProcessing": {
-      "hotkey": {
-        "title": "Billentyűparancs"
-      },
-      "api": {
-        "title": "API",
-        "provider": {
-          "title": "Szolgáltató",
-          "description": "Válassz OpenAI-kompatibilis vagy Anthropic-kompatibilis szolgáltatót."
-        },
-        "apiFormat": {
-          "title": "API-formátum",
-          "description": "Az egyéni végpontod által várt kérésformátum.",
-          "options": {
-            "openai": "OpenAI-kompatibilis (Chat Completions)",
-            "anthropic": "Anthropic Messages"
-          }
-        },
-        "appleIntelligence": {
-          "unavailable": "Az Apple Intelligence nem érhető el ezen az eszközön. Apple Silicon Macet igényel macOS Tahoe (26.0) vagy újabb rendszerrel, a Rendszerbeállításokban bekapcsolt Apple Intelligence mellett."
-        },
-        "baseUrl": {
-          "title": "Alap-URL",
-          "description": "A kiválasztott szolgáltató API-alap-URL-je. Csak az egyéni szolgáltatóé szerkeszthető.",
-          "placeholder": "https://api.openai.com/v1",
-          "placeholderAnthropic": "https://api.anthropic.com/v1"
-        },
-        "apiKey": {
-          "title": "API-kulcs",
-          "description": "A kiválasztott szolgáltató API-kulcsa.",
-          "placeholder": "sk-..."
-        },
-        "model": {
-          "title": "Modell",
-          "descriptionCustom": "Add meg az egyéni végpontod által várt modellazonosítót.",
-          "descriptionDefault": "Válassz a kiválasztott szolgáltató által kínált modellek közül.",
-          "placeholderWithOptions": "Modell keresése vagy kiválasztása",
-          "placeholderNoOptions": "Írd be a modell nevét",
-          "refreshModels": "Modellek frissítése"
-        }
-      },
-      "prompts": {
-        "title": "Prompt",
-        "selectedPrompt": {
-          "title": "Kiválasztott prompt",
-          "description": "Válassz sablont az átiratok finomításához, vagy hozz létre újat. A prompt szövegében a ${output} használatával hivatkozhatsz a rögzített átiratra."
-        },
-        "noPrompts": "Nincs elérhető prompt",
-        "selectPrompt": "Válassz egy promptot",
-        "createNew": "Új prompt létrehozása",
-        "promptLabel": "Prompt neve",
-        "promptLabelPlaceholder": "Add meg a prompt nevét",
-        "promptInstructions": "Prompt utasításai",
-        "promptInstructionsPlaceholder": "Írd le az átírás után futtatandó utasításokat. Példa: Javítsd a következő szöveg nyelvtanát és érthetőségét: ${output}",
-        "promptTip": "Tipp: a <code>${output}</code> használatával szúrhatod be a promptba az átírt szöveget.",
-        "updatePrompt": "Prompt frissítése",
-        "deletePrompt": "Prompt törlése",
-        "createPrompt": "Prompt létrehozása",
-        "cancel": "Mégse",
-        "selectToEdit": "Válassz ki fent egy promptot a részleteinek megtekintéséhez és szerkesztéséhez.",
-        "createFirst": "Az első utófeldolgozási promptod létrehozásához kattints fent az „Új prompt létrehozása” gombra."
-      }
-    },
     "history": {
       "title": "Előzmények",
       "openFolder": "Felvételek mappájának megnyitása",
@@ -805,10 +737,6 @@
       "clamshellMicrophone": {
         "title": "Mikrofon lecsukott fedélnél",
         "description": "A laptop lecsukott fedele mellett használt mikrofon"
-      },
-      "postProcessingToggle": {
-        "label": "Utófeldolgozás",
-        "description": "AI-alapú szövegfinomítás engedélyezése az átírás után"
       },
       "muteWhileRecording": {
         "label": "Némítás felvétel közben",
@@ -954,10 +882,6 @@
     "pasteFailed": "A szöveget nem sikerült beilleszteni az aktív alkalmazásba.",
     "pasteBlockedElevatedTitle": "Rendszergazdai alkalmazásba nem lehet beilleszteni",
     "pasteBlockedElevated": "Az aktív alkalmazás rendszergazdaként fut, ezért a Handy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatod ki.",
-    "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
-    "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett beillesztve.",
-    "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
-    "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett mentve.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
     "transcriptionFailedTitle": "Az átírás sikertelen"
   },
@@ -983,7 +907,6 @@
   },
   "overlay": {
     "transcribing": "Átírás...",
-    "processing": "Feldolgozás...",
     "loadingModel": "Modell betöltése..."
   },
   "secureInput": {
@@ -1018,7 +941,7 @@
       "panel": "Side panel"
     },
     "tabs": {
-      "clips": "Clips",
+      "transcripts": "Átiratok",
       "notes": "Notes",
       "setup": "Setup"
     },
@@ -1119,7 +1042,6 @@
         "audio": "Audio",
         "models": "Speech model",
         "language": "Words",
-        "cleanup": "AI cleanup",
         "history": "History",
         "app": "App",
         "troubleshooting": "Troubleshooting"
@@ -1150,6 +1072,23 @@
       "hint": "Drag to move. Pull an edge or corner to resize.",
       "done": "Done",
       "reset": "Reset"
+    },
+    "projects": {
+      "title": "Projects",
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create",
+      "all": "All projects",
+      "none": "No project",
+      "move": "Add to project",
+      "moved": "Added to {{name}}",
+      "pickHint": "While a project is open, new transcripts are saved in it and on Home.",
+      "keepHint": "Transcripts in a project are never deleted automatically.",
+      "active": "New items go here",
+      "empty": "No transcripts in this project yet.",
+      "deleted": "Project deleted. Everything in it was kept.",
+      "failed": "Couldn't update your projects.",
+      "delete": "Delete project"
     }
   }
 }

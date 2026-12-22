@@ -17,8 +17,6 @@ import {
   ModelsSettings,
   ModelUnloadTimeoutSetting,
   OutputDeviceSelector,
-  PostProcessingSettings,
-  PostProcessingToggle,
   PreferredLanguages,
   RecordingRetentionPeriodSelector,
   ShortcutActivationSetting,
@@ -65,7 +63,6 @@ const SECTIONS: SettingsSection[] = [
   "audio",
   "models",
   "language",
-  "cleanup",
   "history",
   "app",
   "troubleshooting",
@@ -141,19 +138,6 @@ const Language: React.FC = () => {
         <VoiceActivityDetection grouped />
         <LongFormChunking grouped />
       </SettingsGroup>
-    </>
-  );
-};
-
-const Cleanup: React.FC = () => {
-  const { t } = useTranslation();
-  const { getSetting } = useSettings();
-  return (
-    <>
-      <SettingsGroup title={t("workspace.settings.sections.cleanup")}>
-        <PostProcessingToggle grouped />
-      </SettingsGroup>
-      {getSetting("post_process_enabled") && <PostProcessingSettings />}
     </>
   );
 };
@@ -282,7 +266,6 @@ export const SettingsPage: React.FC<DebugActions> = (debugActions) => {
       <ModelsSettings onChangeLanguages={() => openSettings("language")} />
     ),
     language: <Language />,
-    cleanup: <Cleanup />,
     history: <History />,
     app: <AppSection />,
     troubleshooting: <Troubleshooting {...debugActions} />,

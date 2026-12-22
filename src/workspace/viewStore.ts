@@ -1,14 +1,15 @@
 import { create } from "zustand";
 import { commands, type WindowView } from "@/bindings";
+import { useProjects } from "./projectsStore";
 
-export type Page = "home" | "notes" | "settings";
-export type PanelTab = "clips" | "notes" | "setup";
+export type Page = "home" | "notes" | "settings" | "project";
+export type ProjectTab = "transcripts" | "notes";
+export type PanelTab = "transcripts" | "notes" | "setup";
 export type SettingsSection =
   | "dictation"
   | "audio"
   | "models"
   | "language"
-  | "cleanup"
   | "history"
   | "app"
   | "troubleshooting";
@@ -16,6 +17,8 @@ export type SettingsSection =
 interface ViewStore {
   view: WindowView;
   page: Page;
+  /** What the project page shows. */
+  projectTab: ProjectTab;
   tab: PanelTab;
   section: SettingsSection;
   renaming: boolean;
@@ -23,6 +26,7 @@ interface ViewStore {
   arranging: boolean;
   setView: (view: WindowView) => void;
   openPage: (page: Page) => void;
+  openProject: (id: number, tab?: ProjectTab) => void;
   openTab: (tab: PanelTab) => void;
   openSettings: (section: SettingsSection) => void;
   setRenaming: (renaming: boolean) => void;
@@ -32,7 +36,8 @@ interface ViewStore {
 export const useViewStore = create<ViewStore>()((set, get) => ({
   view: "panel",
   page: "home",
-  tab: "clips",
+  projectTab: "transcripts",
+  tab: "transcripts",
   section: "dictation",
   renaming: false,
   arranging: false,
@@ -47,8 +52,18 @@ export const useViewStore = create<ViewStore>()((set, get) => ({
     });
   },
   openPage: (page) => {
+    // These show every project, so none is being worked in any more. Settings
+    // is only a detour.
+    if (page === "home" || page === "notes") {
+      void useProjects.getState().setActive(null);
+    }
     set({ page });
     get().setView("full");
+  },
+  openProject: (id, projectTab = get().projectTab) => {
+    void useProjects.getState().setActive(id);
+    set({ projectTab });
+    get().openPage("project");
   },
   openTab: (tab) => {
     set({ tab });
@@ -70,7 +85,10 @@ export const useViewStore = create<ViewStore>()((set, get) => ({
 
 /** Shows the transcripts wherever the user is, such as after dropping a file. */
 export const showTranscripts = () => {
-  const { view, openTab, openPage } = useViewStore.getState();
-  if (view === "full") openPage("home");
-  else openTab("clips");
+  const { view, page, openTab, openPage } = useViewStore.getState();
+  // New ones are in the open project too, so stay there.
+  if (view === "full" && page === "project") {
+    useViewStore.setState({ projectTab: "transcripts" });
+  } else if (view === "full") openPage("home");
+  else openTab("transcripts");
 };

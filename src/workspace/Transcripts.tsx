@@ -4,6 +4,8 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   Bookmark,
   Copy,
+  FilePlus,
+  Folder,
   NotebookPen,
   Play,
   RotateCcw,
@@ -13,7 +15,10 @@ import {
 } from "lucide-react";
 import { commands, type HistoryEntry } from "@/bindings";
 import { copyToClipboard } from "@/components/settings/history/clipboard";
-import { useFileReadsStore } from "@/components/settings/history/transcribeFiles";
+import {
+  pickAndTranscribeFiles,
+  useFileReadsStore,
+} from "@/components/settings/history/transcribeFiles";
 import { AudioPlayer } from "@/components/ui/AudioPlayer";
 import { notify } from "@/stores/noticeStore";
 import {
@@ -25,6 +30,8 @@ import { useAppearance } from "./appearance";
 import { insertText } from "./dictation";
 import { flash } from "./flash";
 import { addToOpenNote, saveAsNote } from "./notesStore";
+import { ProjectTag } from "./Projects";
+import { useProjectName, useProjects } from "./projectsStore";
 import { entryText, useTranscripts, type Filter } from "./transcriptsStore";
 
 // Rows drawn at first and added each time the end comes into view.
@@ -97,6 +104,19 @@ const IconButton: React.FC<{
   </button>
 );
 
+const ProjectButton: React.FC<{ entry: HistoryEntry }> = ({ entry }) => {
+  const { t } = useTranslation();
+  const setTarget = useProjects((s) => s.setTarget);
+  return (
+    <IconButton
+      label={t("workspace.projects.move")}
+      onClick={() => setTarget({ kind: "entry", item: entry })}
+    >
+      <Folder size={16} />
+    </IconButton>
+  );
+};
+
 const useRecordingPlayer = (entry: HistoryEntry) => {
   const { t } = useTranslation();
   const [src, setSrc] = useState<string | null>(null);
@@ -154,15 +174,18 @@ const EntryText: React.FC<{
 interface RowProps {
   entry: HistoryEntry;
   first: boolean;
+  /** The list shows one project, so naming it on each row is noise. */
+  inProject: boolean;
 }
 
 /** An entry in the side panel: text over one line of actions. */
-const PanelRow: React.FC<RowProps> = ({ entry, first }) => {
+const PanelRow: React.FC<RowProps> = ({ entry, first, inProject }) => {
   const { t } = useTranslation();
   const { time, day } = useDates();
   const job = useTranscriptionJobsStore((s) => s.jobs[entry.id]);
   const { togglePinned, remove } = useTranscripts.getState();
   const source = useSource(entry);
+  const project = useProjectName(inProject ? null : entry.project_id);
   const text = entryText(entry);
   const today = day(entry.timestamp) === t("workspace.today");
   const when = today ? time(entry.timestamp) : day(entry.timestamp);
@@ -176,7 +199,7 @@ const PanelRow: React.FC<RowProps> = ({ entry, first }) => {
       />
       <div className="mt-0.5 flex items-center">
         <span className="min-w-0 flex-1 truncate text-small text-ink-3">
-          {[when, source].filter(Boolean).join(", ")}
+          {[when, source, project].filter(Boolean).join(", ")}
         </span>
         {job ? (
           <IconButton
@@ -196,6 +219,7 @@ const PanelRow: React.FC<RowProps> = ({ entry, first }) => {
               >
                 <Trash2 size={16} />
               </IconButton>
+              <ProjectButton entry={entry} />
               <IconButton
                 label={t("workspace.transcripts.addToNote")}
                 onClick={() => void addToOpenNote(text)}
@@ -254,7 +278,7 @@ const PanelRow: React.FC<RowProps> = ({ entry, first }) => {
 };
 
 /** An entry in the full window: time, text, and actions on one row. */
-const FullRow: React.FC<RowProps> = ({ entry }) => {
+const FullRow: React.FC<RowProps> = ({ entry, inProject }) => {
   const { t } = useTranslation();
   const { time } = useDates();
   const job = useTranscriptionJobsStore((s) => s.jobs[entry.id]);
@@ -270,7 +294,10 @@ const FullRow: React.FC<RowProps> = ({ entry }) => {
       </time>
       <div className="min-w-0">
         <EntryText entry={entry} job={job} clamp="line-clamp-2" />
-        {source && <p className="mt-0.5 text-small text-ink-3">{source}</p>}
+        <div className="mt-0.5 flex items-center gap-3 text-small text-ink-3 empty:hidden">
+          {source && <span className="truncate">{source}</span>}
+          {!inProject && <ProjectTag id={entry.project_id} />}
+        </div>
         {player}
       </div>
       <div className="-my-1 flex items-center">
@@ -292,10 +319,11 @@ const FullRow: React.FC<RowProps> = ({ entry }) => {
               >
                 <Play size={16} />
               </IconButton>
+              <ProjectButton entry={entry} />
               {text && (
                 <IconButton
                   label={t("workspace.transcripts.saveAsNote")}
-                  onClick={() => void saveAsNote(text)}
+                  onClick={() => void saveAsNote(text, entry.project_id)}
                 >
                   <NotebookPen size={16} />
                 </IconButton>
@@ -384,6 +412,26 @@ export const PanelTools: React.FC = () => {
   );
 };
 
+/** Transcribes files the user picks, into the open project if there is one. */
+export const FileButton: React.FC = () => {
+  const { t } = useTranslation();
+  const addFile = async () => {
+    try {
+      await pickAndTranscribeFiles();
+    } catch (error) {
+      console.error("Failed to pick a file to transcribe:", error);
+      notify({ title: t("settings.history.transcribeFailed") });
+    }
+  };
+
+  return (
+    <button type="button" className="ws-btn" onClick={addFile}>
+      <FilePlus size={16} aria-hidden="true" />
+      {t("workspace.home.file")}
+    </button>
+  );
+};
+
 export const TranscriptTools: React.FC = () => {
   const { t } = useTranslation();
   const { query, filter, setQuery, setFilter } = useTranscripts();
@@ -419,18 +467,24 @@ export const TranscriptList: React.FC<{
   layout: "panel" | "full";
   /** Shown elsewhere on the page, so left out until searching or filtering. */
   skipId?: number;
-}> = ({ layout, skipId }) => {
+  /** Shows only this project's. */
+  projectId?: number | null;
+}> = ({ layout, skipId, projectId = null }) => {
   const { t } = useTranslation();
   const { day } = useDates();
   const { entries, loading, query, filter } = useTranscripts();
   const reads = useFileReadsStore((s) => s.reads);
+  const activeId = useProjects((s) => s.activeId);
   const [shown, setShown] = useState(PAGE);
   const endRef = useRef<HTMLDivElement>(null);
+  // A file being read will land in the active project.
+  const showReads = projectId === null || projectId === activeId;
   const browsing = !query.trim() && filter === "all";
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return entries.filter((entry) => {
+      if (projectId !== null && entry.project_id !== projectId) return false;
       if (browsing && entry.id === skipId) return false;
       if (filter === "pinned" && !entry.saved) return false;
       if (filter === "retry" && entryText(entry)) return false;
@@ -439,9 +493,9 @@ export const TranscriptList: React.FC<{
         (value) => value?.toLowerCase().includes(needle),
       );
     });
-  }, [entries, query, filter, browsing, skipId]);
+  }, [entries, query, filter, browsing, skipId, projectId]);
 
-  useEffect(() => setShown(PAGE), [query, filter]);
+  useEffect(() => setShown(PAGE), [query, filter, projectId]);
 
   const more = matches.length > shown;
   useEffect(() => {
@@ -454,13 +508,15 @@ export const TranscriptList: React.FC<{
   }, [more, shown]);
 
   if (loading) return null;
-  if (matches.length === 0 && reads.length === 0) {
+  if (matches.length === 0 && !(showReads && reads.length)) {
     if (skipId !== undefined && browsing) return null;
     return (
       <p className="px-2 py-10 text-center text-ink-3">
         {query.trim()
           ? t("workspace.transcripts.noMatch", { query: query.trim() })
-          : t(`workspace.transcripts.none.${filter}`)}
+          : filter === "all" && projectId !== null
+            ? t("workspace.projects.empty")
+            : t(`workspace.transcripts.none.${filter}`)}
       </p>
     );
   }
@@ -471,6 +527,7 @@ export const TranscriptList: React.FC<{
     <>
       <ul>
         {browsing &&
+          showReads &&
           reads.map((read) => (
             <li key={`read-${read.id}`} className="px-2 py-3">
               <p className="truncate">{read.name}</p>
@@ -490,7 +547,11 @@ export const TranscriptList: React.FC<{
                   {entryDay}
                 </li>
               )}
-              <Row entry={entry} first={index === 0 && browsing} />
+              <Row
+                entry={entry}
+                first={index === 0 && browsing}
+                inProject={projectId !== null}
+              />
             </React.Fragment>
           );
         })}

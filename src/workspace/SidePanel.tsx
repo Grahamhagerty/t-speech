@@ -26,12 +26,14 @@ import { Brand } from "./Brand";
 import { TalkButton, TalkIcon, useDictationKeys } from "./dictation";
 import { NotesTab } from "./Notes";
 import { useSelectedNote } from "./notesStore";
+import { ProjectBar } from "./Projects";
+import { useProjectName, useProjects } from "./projectsStore";
 import { PanelOnTopSetting, PanelSideSetting } from "./ShellSettings";
 import { PanelTools, TranscriptList } from "./Transcripts";
 import { useViewStore, type PanelTab } from "./viewStore";
 
 const TABS: { id: PanelTab; icon: typeof Settings }[] = [
-  { id: "clips", icon: AudioLines },
+  { id: "transcripts", icon: AudioLines },
   { id: "notes", icon: NotebookPen },
 ];
 
@@ -87,8 +89,12 @@ const Setup: React.FC = () => {
 
 export const SidePanel: React.FC = () => {
   const { t } = useTranslation();
-  const { tab, openTab, openPage, setView, setArranging } = useViewStore();
+  const { tab, openTab, openPage, openProject, setView, setArranging } =
+    useViewStore();
   const left = useDockedLeft();
+  const activeId = useProjects((s) => s.activeId);
+  // Null too when the active project is being deleted.
+  const projectId = useProjectName(activeId) === undefined ? null : activeId;
   const note = useSelectedNote();
   const keys = useDictationKeys();
   const intoNote = tab === "notes" && note !== undefined;
@@ -101,7 +107,7 @@ export const SidePanel: React.FC = () => {
         <HeaderButton
           label={t("workspace.tabs.setup")}
           pressed={tab === "setup"}
-          onClick={() => openTab(tab === "setup" ? "clips" : "setup")}
+          onClick={() => openTab(tab === "setup" ? "transcripts" : "setup")}
         >
           <Settings size={16} />
         </HeaderButton>
@@ -113,7 +119,11 @@ export const SidePanel: React.FC = () => {
         </HeaderButton>
         <HeaderButton
           label={t("workspace.panel.full")}
-          onClick={() => openPage(tab === "notes" ? "notes" : "home")}
+          onClick={() => {
+            const notes = tab === "notes";
+            if (projectId === null) openPage(notes ? "notes" : "home");
+            else openProject(projectId, notes ? "notes" : "transcripts");
+          }}
         >
           <Maximize2 size={16} />
         </HeaderButton>
@@ -147,15 +157,16 @@ export const SidePanel: React.FC = () => {
         ))}
       </nav>
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-3">
-        {tab === "clips" && (
+        {tab !== "setup" && <ProjectBar />}
+        {tab === "transcripts" && (
           <>
             <PanelTools />
             <div className="-mx-2 min-h-0 flex-1 overflow-y-auto">
-              <TranscriptList layout="panel" />
+              <TranscriptList layout="panel" projectId={projectId} />
             </div>
           </>
         )}
-        {tab === "notes" && <NotesTab />}
+        {tab === "notes" && <NotesTab projectId={projectId} />}
         {tab === "setup" && <Setup />}
       </div>
       <footer className="space-y-1.5 px-3 pb-3 pt-2">

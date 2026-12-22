@@ -1,6 +1,4 @@
 mod actions;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
@@ -14,7 +12,6 @@ mod helpers;
 mod input;
 mod language_detection;
 mod languages;
-mod llm_client;
 mod managers;
 mod memory;
 mod notices;
@@ -51,6 +48,7 @@ use managers::audio::AudioRecordingManager;
 use managers::history::HistoryManager;
 use managers::model::ModelManager;
 use managers::notes::NotesManager;
+use managers::projects::ProjectsManager;
 use managers::transcription::TranscriptionManager;
 use managers::transcription_jobs::TranscriptionJobManager;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -223,6 +221,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(Arc::new(
         NotesManager::new(app_handle).expect("Failed to initialize notes"),
+    ));
+    app_handle.manage(Arc::new(
+        ProjectsManager::new(app_handle).expect("Failed to initialize projects"),
     ));
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
@@ -725,18 +726,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_clipboard_handling_setting,
             shortcut::change_auto_submit_setting,
             shortcut::change_auto_submit_key_setting,
-            shortcut::change_post_process_enabled_setting,
             shortcut::change_experimental_enabled_setting,
-            shortcut::change_post_process_base_url_setting,
-            shortcut::change_post_process_api_format_setting,
-            shortcut::change_post_process_api_key_setting,
-            shortcut::change_post_process_model_setting,
-            shortcut::set_post_process_provider,
-            shortcut::fetch_post_process_models,
-            shortcut::add_post_process_prompt,
-            shortcut::update_post_process_prompt,
-            shortcut::delete_post_process_prompt,
-            shortcut::set_post_process_selected_prompt,
             shortcut::update_custom_words,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
@@ -776,7 +766,6 @@ pub fn run(cli_args: CliArgs) {
             commands::open_recordings_folder,
             commands::open_log_dir,
             commands::open_app_data_dir,
-            commands::check_apple_intelligence_available,
             commands::initialize_enigo,
             commands::initialize_shortcuts,
             commands::complete_onboarding,
@@ -830,6 +819,13 @@ pub fn run(cli_args: CliArgs) {
             commands::notes::create_note,
             commands::notes::update_note,
             commands::notes::delete_note,
+            commands::projects::get_projects,
+            commands::projects::create_project,
+            commands::projects::rename_project,
+            commands::projects::set_active_project,
+            commands::projects::delete_project,
+            commands::projects::set_history_entry_project,
+            commands::projects::set_note_project,
             workspace::change_app_name_setting,
             workspace::change_accent_color_setting,
             workspace::change_panel_side_setting,
@@ -936,8 +932,6 @@ pub fn run(cli_args: CliArgs) {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if args.iter().any(|a| a == "--toggle-transcription") {
                 signal_handle::send_transcription_input(app, "transcribe", "CLI");
-            } else if args.iter().any(|a| a == "--toggle-post-process") {
-                signal_handle::send_transcription_input(app, "transcribe_with_post_process", "CLI");
             } else if args.iter().any(|a| a == "--cancel") {
                 crate::utils::cancel_current_operation(app);
             } else {
@@ -1179,12 +1173,6 @@ pub fn run(cli_args: CliArgs) {
             // Must stay at the end of setup(): recording starts immediately and needs the managers, tray and overlay.
             if cli_args.toggle_transcription {
                 signal_handle::send_transcription_input(&app_handle, "transcribe", "CLI");
-            } else if cli_args.toggle_post_process {
-                signal_handle::send_transcription_input(
-                    &app_handle,
-                    "transcribe_with_post_process",
-                    "CLI",
-                );
             }
 
             Ok(())

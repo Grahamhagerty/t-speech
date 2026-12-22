@@ -11,6 +11,8 @@ import { FlashToast } from "./flash";
 import { HomePage } from "./HomePage";
 import { NotesPage } from "./Notes";
 import { useNotes } from "./notesStore";
+import { ProjectDialog, ProjectNav, ProjectPage } from "./Projects";
+import { useProjects } from "./projectsStore";
 import { SettingsPage, type DebugActions } from "./SettingsPage";
 import { SidePanel, Toolbar } from "./SidePanel";
 import { useTranscripts } from "./transcriptsStore";
@@ -25,10 +27,20 @@ const PAGES: { id: Page; icon: typeof Home }[] = [
 const FullWindow: React.FC<DebugActions> = (debugActions) => {
   const { t } = useTranslation();
   const { page, openPage, setView } = useViewStore();
+  const projectId = useProjects((s) => s.activeId);
+  const project = useProjects((s) =>
+    s.projects.find(({ id }) => id === s.activeId),
+  );
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [page]);
+  }, [page, projectId]);
+  // A search on one page would hide things on the next.
+  useEffect(() => {
+    const { setQuery, setFilter } = useTranscripts.getState();
+    setQuery("");
+    setFilter("all");
+  }, [page, projectId]);
 
   return (
     <div className="flex h-screen flex-col">
@@ -50,10 +62,11 @@ const FullWindow: React.FC<DebugActions> = (debugActions) => {
               {t(`workspace.nav.${id}`)}
             </button>
           ))}
+          <ProjectNav />
           <button
             type="button"
             onClick={() => setView("panel")}
-            className="ws-nav mt-auto h-10 px-2.5 text-start"
+            className="ws-nav mt-2 h-10 shrink-0 px-2.5 text-start"
           >
             <PanelRight size={18} aria-hidden="true" />
             {t("workspace.nav.panel")}
@@ -61,7 +74,10 @@ const FullWindow: React.FC<DebugActions> = (debugActions) => {
         </nav>
         <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto">
           <SecureInputWarning />
-          {page === "home" && <HomePage />}
+          {(page === "home" || (page === "project" && !project)) && (
+            <HomePage />
+          )}
+          {page === "project" && project && <ProjectPage project={project} />}
           {page === "notes" && <NotesPage />}
           {page === "settings" && <SettingsPage {...debugActions} />}
         </main>
@@ -78,6 +94,7 @@ export const Workspace: React.FC<DebugActions> = (debugActions) => {
   useEffect(() => {
     void useTranscripts.getState().initialize();
     void useNotes.getState().initialize();
+    void useProjects.getState().initialize();
     initRecordingState();
   }, []);
 
@@ -109,6 +126,7 @@ export const Workspace: React.FC<DebugActions> = (debugActions) => {
           <NoticePanel />
           <FlashToast />
           <RenameDialog />
+          <ProjectDialog />
           <FileDropOverlay onDropped={showTranscripts} />
         </>
       )}

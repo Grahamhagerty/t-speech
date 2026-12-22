@@ -14,9 +14,11 @@ interface TranscriptsStore {
   query: string;
   filter: Filter;
   initialize: () => Promise<void>;
+  reload: () => Promise<void>;
   setQuery: (query: string) => void;
   setFilter: (filter: Filter) => void;
   togglePinned: (id: number) => Promise<void>;
+  setProject: (id: number, projectId: number | null) => void;
   remove: (entry: HistoryEntry) => void;
 }
 
@@ -48,22 +50,36 @@ export const useTranscripts = create<TranscriptsStore>()((set, get) => ({
       if (pendingDeletes.has(entry.id)) return;
       set(({ entries }) => ({ entries: insertSorted(entries, entry) }));
     });
+    await get().reload();
+    set({ loading: false });
+  },
+
+  reload: async () => {
+    // Entries that arrive while loading are newer than what was read.
+    const known = new Set(get().entries.map((entry) => entry.id));
     const result = await commands.getHistoryEntries(null, null);
     if (result.status === "ok") {
-      const loaded = result.data.entries;
-      // Entries that arrived while loading are newer than what was read.
+      const loaded = result.data.entries.filter(
+        (entry) => !pendingDeletes.has(entry.id),
+      );
       set(({ entries }) => ({
-        entries: entries.reduce(insertSorted, loaded),
+        entries: entries
+          .filter((entry) => !known.has(entry.id))
+          .reduce(insertSorted, loaded),
       }));
     } else {
       console.error("Failed to load transcripts:", result.error);
       notify({ title: i18n.t("workspace.transcripts.loadFailed") });
     }
-    set({ loading: false });
   },
 
   setQuery: (query) => set({ query }),
   setFilter: (filter) => set({ filter }),
+
+  setProject: (id, project_id) =>
+    set(({ entries }) => ({
+      entries: entries.map((e) => (e.id === id ? { ...e, project_id } : e)),
+    })),
 
   togglePinned: async (id) => {
     const flip = () =>

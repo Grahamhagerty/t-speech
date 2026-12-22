@@ -14,8 +14,11 @@ pub fn create_note(
     notes: State<'_, Arc<NotesManager>>,
     title: String,
     body: String,
+    project_id: Option<i64>,
 ) -> Result<Note, String> {
-    notes.create(&title, &body).map_err(|e| e.to_string())
+    notes
+        .create(&title, &body, project_id)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
